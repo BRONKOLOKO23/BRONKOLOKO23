@@ -35,8 +35,10 @@
     <input id="scrub" type="range" min="0" max="45" step="0.0333" value="0">
     <button id="play">▶ Lecture</button>
     <button id="restart" class="alt">⏮ Recommencer</button>
+    <label><input id="voOn" type="checkbox" checked> Voix off (voix-off.m4a)</label>
+    <audio id="vo" src="voix-off.m4a" preload="auto"></audio>
     <label><input id="showSafe" type="checkbox"> Montrer les zones cachées par TikTok</label>
-    <p class="hint">Espace = lecture/pause · ← → = 1 image · Le rendu ici est exactement le même que dans le MP4 (sans musique).</p>
+    <p class="hint">Espace = lecture/pause · ← → = 1 image · Le rendu ici est exactement le même que dans le MP4.</p>
   </div>
 </div>
 <script src="lib/d3.min.js"></script>
@@ -53,11 +55,17 @@
   const scrub = document.getElementById('scrub'), timeEl = document.getElementById('time');
   const playBtn = document.getElementById('play');
   let t = 0, playing = false, last = 0;
+  const vo = document.getElementById('vo'), voOn = document.getElementById('voOn');
+  const syncAudio = () => {
+    if (playing && voOn.checked) { if (Math.abs(vo.currentTime - t) > 0.15) vo.currentTime = t; vo.play().catch(() => {}); }
+    else vo.pause();
+  };
+  voOn.onchange = syncAudio;
   const show = () => { V.render(t); scrub.value = t; timeEl.textContent = t.toFixed(2) + ' s / ' + V.DURATION + ' s'; };
   function loop(now) {
     if (!playing) return;
     t += (now - last) / 1000; last = now;
-    if (t >= V.DURATION) { t = V.DURATION; playing = false; playBtn.textContent = '▶ Lecture'; }
+    if (t >= V.DURATION) { t = V.DURATION; playing = false; playBtn.textContent = '▶ Lecture'; syncAudio(); }
     show();
     if (playing) requestAnimationFrame(loop);
   }
@@ -65,10 +73,11 @@
     if (!playing && t >= V.DURATION) t = 0;
     playing = !playing; playBtn.textContent = playing ? '⏸ Pause' : '▶ Lecture';
     if (playing) { last = performance.now(); requestAnimationFrame(loop); }
+    syncAudio();
   }
   playBtn.onclick = toggle;
-  document.getElementById('restart').onclick = () => { t = 0; show(); if (!playing) toggle(); };
-  scrub.oninput = () => { t = +scrub.value; show(); };
+  document.getElementById('restart').onclick = () => { t = 0; show(); if (!playing) toggle(); else syncAudio(); };
+  scrub.oninput = () => { t = +scrub.value; show(); syncAudio(); };
   document.addEventListener('keydown', (e) => {
     if (e.code === 'Space') { e.preventDefault(); toggle(); }
     if (e.code === 'ArrowRight') { t = Math.min(V.DURATION, t + 1 / V.FPS); show(); }
