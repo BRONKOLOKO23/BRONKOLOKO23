@@ -1,9 +1,12 @@
 # La guerre de 1812 : vidéo TikTok animée
 
-- **guerre-1812-voix.mp4** : la vidéo finale AVEC la voix off française.
+- **guerre-1812-voix.mp4** : la vidéo finale AVEC la voix off française et les effets sonores.
 - **guerre-1812.mp4** : la même vidéo sans aucun son.
-- **voix-off.m4a** : la voix off seule (45 s), à mettre sur une piste séparée dans CapCut si tu veux régler son volume.
-- **voix.py** : le script qui fabrique la voix off (voix « Henri », synthèse vocale Microsoft Edge).
+- **voix-off.m4a** : la voix off seule (45 s).
+- **effets-sonores.m4a** : les effets seuls (whoosh, explosions, feu, carillon…).
+- **son-complet.m4a** : voix + effets mixés.
+- **son.py** : le script qui fabrique la voix (voix « Henri », synthèse vocale Microsoft Edge), les effets sonores et la vidéo finale.
+- **events.json** : les moments des effets sonores (créé automatiquement par l'export).
 - **index.html** : la page de prévisualisation.
 - **export.js** : le script qui fabrique le MP4.
 - **lib/anim.js** : toute l'animation (caméra, flèches, textes, horaires des scènes).
@@ -15,7 +18,7 @@
 Double-clique sur **index.html** : la page s'ouvre dans Safari ou Chrome.
 - Clique sur **▶ Lecture** (ou appuie sur la barre d'espace).
 - La barre de défilement permet d'aller à n'importe quel moment.
-- La voix off joue en même temps (case « Voix off »).
+- Le son (voix + effets) joue en même temps (case « Son »).
 - Coche **« Montrer les zones cachées par TikTok »** pour voir en rose les zones que les boutons TikTok recouvrent. Ce rose n'apparaît jamais dans le MP4.
 
 ## 2. Refaire le MP4 sur ton iMac (seulement si tu modifies l'animation)
@@ -36,7 +39,9 @@ Ensuite, place-toi dans le dossier (tape `cd `, avec un espace, puis glisse le d
 ```bash
 npm install                       # une seule fois : installe Playwright
 npx playwright install chromium   # une seule fois : installe le navigateur qui sert à filmer
-npm run export                    # fabrique guerre-1812.mp4 (quelques minutes)
+npm run export                    # fabrique guerre-1812.mp4 (image, environ 8 minutes)
+pip3 install edge-tts numpy       # une seule fois
+python3 son.py                    # ajoute voix + effets -> guerre-1812-voix.mp4
 ```
 
 Pour faire seulement des captures d'écran de contrôle (dans `captures/`) :
@@ -55,9 +60,10 @@ Tout se trouve dans **lib/anim.js** :
 
 Après une modification, recharge **index.html** pour vérifier, puis relance `npm run export`.
 
-## 4. Changer la voix off
+## 4. Changer la voix off ou les effets
 
-Les phrases et leur moment d'apparition se trouvent dans la liste `REPLIQUES` de **voix.py**.
-Une seule fois : `pip3 install edge-tts` (il faut une connexion internet).
-Ensuite, dans le dossier : `python3 voix.py`. Le script refait **voix-off.m4a** et **guerre-1812-voix.mp4**.
-Pour un accent québécois : `python3 voix.py --voix fr-CA-AntoineNeural` (ou `fr-CA-ThierryNeural`, `fr-CA-SylvieNeural` pour une voix de femme).
+Les phrases et leur moment d'apparition se trouvent dans la liste `REPLIQUES` de **son.py**.
+Une seule fois : `pip3 install edge-tts numpy` (il faut une connexion internet).
+Ensuite, dans le dossier : `python3 son.py`. Le script refait la voix, les effets et **guerre-1812-voix.mp4**.
+Les effets sonores sont calculés par le script (aucun fichier à télécharger, libres de droits) ; leur volume se règle dans `gain = {...}` de **son.py**.
+Pour un accent québécois : `python3 son.py --voix fr-CA-AntoineNeural` (ou `fr-CA-ThierryNeural`, `fr-CA-SylvieNeural` pour une voix de femme).

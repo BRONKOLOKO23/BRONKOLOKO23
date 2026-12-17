@@ -22,6 +22,8 @@ const OUT = path.join(__dirname, 'guerre-1812.mp4');
   await page.goto(url);
   await page.waitForFunction(() => window.VIDEO_READY === true, null, { timeout: 60000 });
   const { FPS, DURATION } = await page.evaluate(() => ({ FPS: VIDEO.FPS, DURATION: VIDEO.DURATION }));
+  // moments clés pour les effets sonores (utilisé par son.py)
+  fs.writeFileSync(path.join(__dirname, 'events.json'), JSON.stringify(await page.evaluate(() => VIDEO.events()), null, 1));
 
   const grab = (t) => page.evaluate((t) => { VIDEO.render(t); return VIDEO.canvas.toDataURL('image/png'); }, t);
   const toBuf = (d) => Buffer.from(d.slice(d.indexOf(',') + 1), 'base64');
@@ -42,7 +44,7 @@ const OUT = path.join(__dirname, 'guerre-1812.mp4');
   const ff = spawn('ffmpeg', [
     '-y', '-loglevel', 'error',
     '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-',
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-pix_fmt', 'yuv420p',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-maxrate', '12M', '-bufsize', '24M', '-pix_fmt', 'yuv420p',
     '-r', String(FPS), '-movflags', '+faststart', OUT,
   ], { stdio: ['pipe', 'inherit', 'inherit'] });
   ff.on('error', (e) => { console.error('ffmpeg introuvable. Installe-le avec :  brew install ffmpeg'); process.exit(1); });
