@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StopArnaque — Reconnaître et éviter la fraude</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --bg-card: #1a2234;
+    --bg-card-2: #212b42;
+    --accent: #ff5a5f;
+    --accent-2: #4fd1c5;
+    --text: #e8ecf4;
+    --text-dim: #9aa5bd;
+    --border: #2a3450;
+    --good: #4fd17d;
+    --bad: #ff5a5f;
+    --warn: #ffb84f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, #151c2c, #0f1420);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .logo {
+    font-size: 1.4rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .logo .shield { color: var(--accent-2); }
+  nav { display: flex; gap: 20px; flex-wrap: wrap; }
+  nav a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.92rem;
+    font-weight: 600;
+    transition: color 0.2s;
+  }
+  nav a:hover { color: var(--text); }
+  main { max-width: 1100px; margin: 0 auto; padding: 0 20px 80px; }
+  .hero {
+    text-align: center;
+    padding: 60px 20px 40px;
+  }
+  .hero h1 {
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    margin-bottom: 14px;
+    font-weight: 800;
+  }
+  .hero h1 span { color: var(--accent-2); }
+  .hero p {
+    color: var(--text-dim);
+    max-width: 620px;
+    margin: 0 auto 28px;
+    font-size: 1.05rem;
+  }
+  .hero-stats {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    flex-wrap: wrap;
+    margin-top: 30px;
+  }
+  .stat { text-align: center; }
+  .stat-num { font-size: 1.8rem; font-weight: 800; color: var(--accent); }
+  .stat-label { font-size: 0.82rem; color: var(--text-dim); }
+
+  section { margin: 60px 0; }
+  .section-title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    margin-bottom: 8px;
+  }
+  .section-sub { color: var(--text-dim); margin-bottom: 30px; max-width: 700px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: var(--accent-2);
+  }
+  .card-icon { font-size: 1.8rem; margin-bottom: 10px; display: block; }
+  .card h3 { margin: 0 0 8px; font-size: 1.1rem; }
+  .card p { margin: 0; color: var(--text-dim); font-size: 0.9rem; }
+
+  .detail {
+    display: none;
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 26px;
+    margin-top: 20px;
+  }
+  .detail.open { display: block; }
+  .detail h4 {
+    color: var(--accent-2);
+    margin: 18px 0 8px;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .detail h4:first-child { margin-top: 0; }
+  .example-box {
+    background: var(--bg);
+    border-left: 3px solid var(--warn);
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin: 10px 0;
+    font-size: 0.92rem;
+    font-style: italic;
+    color: var(--text-dim);
+  }
+  .flag-list { list-style: none; padding: 0; margin: 0; }
+  .flag-list li {
+    padding: 8px 0 8px 28px;
+    position: relative;
+    font-size: 0.92rem;
+  }
+  .flag-list li::before {
+    content: "⚠";
+    position: absolute;
+    left: 0;
+    color: var(--warn);
+  }
+  .close-detail {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 8px;
+    padding: 6px 14px;
+    cursor: pointer;
+    float: right;
+    font-size: 0.85rem;
+  }
+  .close-detail:hover { color: var(--text); border-color: var(--text-dim); }
+
+  .checklist {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 30px;
+  }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .check-item:last-child { border-bottom: none; }
+  .check-item input {
+    margin-top: 4px;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent-2);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .check-item label { cursor: pointer; font-size: 0.95rem; }
+  .check-item label b { display: block; margin-bottom: 2px; }
+  .check-item label span { color: var(--text-dim); font-size: 0.88rem; }
+
+  /* Quiz */
+  .quiz-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 30px;
+  }
+  .quiz-progress {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+  .quiz-progress .dot {
+    height: 6px;
+    flex: 1;
+    background: var(--border);
+    border-radius: 3px;
+    transition: background 0.3s;
+  }
+  .quiz-progress .dot.done { background: var(--accent-2); }
+  .quiz-question { font-size: 1.15rem; font-weight: 700; margin-bottom: 18px; }
+  .quiz-scenario {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 20px;
+    font-size: 0.95rem;
+    border: 1px dashed var(--border);
+  }
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+  .quiz-option {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    text-align: left;
+    color: var(--text);
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+  .quiz-option:hover { border-color: var(--accent-2); }
+  .quiz-option.correct { border-color: var(--good); background: rgba(79,209,125,0.1); }
+  .quiz-option.wrong { border-color: var(--bad); background: rgba(255,90,95,0.1); }
+  .quiz-option:disabled { cursor: default; }
+  .quiz-feedback {
+    margin-top: 16px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 0.92rem;
+    display: none;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.good { background: rgba(79,209,125,0.1); border: 1px solid var(--good); }
+  .quiz-feedback.bad { background: rgba(255,90,95,0.1); border: 1px solid var(--bad); }
+  .quiz-next {
+    margin-top: 18px;
+    background: var(--accent-2);
+    color: #0f1420;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 22px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+  }
+  .quiz-next.show { display: inline-block; }
+  .quiz-result { text-align: center; }
+  .quiz-result .score { font-size: 3rem; font-weight: 800; color: var(--accent-2); margin: 10px 0; }
+  .quiz-restart {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 24px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 16px;
+  }
+
+  .victim-steps {
+    counter-reset: step;
+    list-style: none;
+    padding: 0;
+  }
+  .victim-steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 16px 20px 16px 60px;
+    margin-bottom: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .victim-steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 0.9rem;
+  }
+  .victim-steps b { display: block; margin-bottom: 4px; }
+  .victim-steps span { color: var(--text-dim); font-size: 0.9rem; }
+
+  footer {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+  footer a { color: var(--accent-2); }
+
+  .emergency-banner {
+    background: var(--accent);
+    color: white;
+    text-align: center;
+    padding: 10px 16px;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .emergency-banner a { color: white; text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="emergency-banner">
+  🚨 Vous êtes victime en ce moment (paiement en cours, accès à distance donné) ? <a href="#victime">Allez directement aux démarches d'urgence</a>.
+</div>
+
+<header>
+  <div class="header-inner">
+    <div class="logo"><span class="shield">🛡</span> StopArnaque</div>
+    <nav>
+      <a href="#types">Types de fraude</a>
+      <a href="#checklist">Checklist</a>
+      <a href="#quiz">Quiz</a>
+      <a href="#victime">Je suis victime</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <h1>Apprenez à <span>repérer</span> une arnaque<br>avant qu'elle ne vous coûte quelque chose</h1>
+    <p>Ce site explique les techniques de fraude les plus courantes, les signaux d'alerte à connaître, et ce qu'il faut faire si vous avez déjà été touché. Aucune donnée n'est collectée ici.</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num">7</div><div class="stat-label">types de fraude expliqués</div></div>
+      <div class="stat"><div class="stat-num">10</div><div class="stat-label">questions de quiz</div></div>
+      <div class="stat"><div class="stat-num">0</div><div class="stat-label">donnée collectée</div></div>
+    </div>
+  </section>
+
+  <section id="types">
+    <h2 class="section-title">Les types de fraude les plus courants</h2>
+    <p class="section-sub">Cliquez sur une carte pour voir comment la technique fonctionne, un exemple concret, et les signaux d'alerte à repérer.</p>
+    <div class="grid" id="fraud-grid"></div>
+    <div class="detail" id="fraud-detail"></div>
+  </section>
+
+  <section id="checklist">
+    <h2 class="section-title">Checklist avant de cliquer ou de payer</h2>
+    <p class="section-sub">Cochez chaque point avant toute action sensible (clic sur un lien, paiement, partage d'identifiants, accès à distance).</p>
+    <div class="checklist" id="checklist-box"></div>
+  </section>
+
+  <section id="quiz">
+    <h2 class="section-title">Testez-vous : vrai message ou arnaque ?</h2>
+    <p class="section-sub">10 scénarios réalistes. Identifiez ceux qui sont frauduleux et pourquoi.</p>
+    <div class="quiz-box" id="quiz-box"></div>
+  </section>
+
+  <section id="victime">
+    <h2 class="section-title">Que faire si vous êtes déjà victime</h2>
+    <p class="section-sub">Agissez vite : plus vous réagissez tôt, plus vous limitez les dégâts.</p>
+    <ol class="victim-steps">
+      <li><b>Coupez l'accès immédiatement.</b><span>Si vous avez donné un accès à distance (TeamViewer, AnyDesk...), fermez le logiciel et redémarrez l'ordinateur. Débranchez le réseau si besoin.</span></li>
+      <li><b>Contactez votre banque sans attendre.</b><span>Appelez le numéro officiel au dos de votre carte (jamais un numéro donné par l'interlocuteur suspect) pour faire opposition ou bloquer un virement.</span></li>
+      <li><b>Changez vos mots de passe.</b><span>Commencez par l'e-mail principal, puis la banque, puis tout compte qui a pu être exposé. Activez la double authentification partout où c'est possible.</span></li>
+      <li><b>Signalez les faits.</b><span>Déposez plainte ou signalez auprès des autorités compétentes de votre pays (en France : signalement via le site officiel du gouvernement et dépôt de plainte en gendarmerie/police).</span></li>
+      <li><b>Prévenez vos proches si besoin.</b><span>Si vos contacts ou votre identité ont été exposés, prévenez-les : certaines arnaques rebondissent sur les proches de la victime.</span></li>
+      <li><b>Conservez toutes les preuves.</b><span>Captures d'écran, e-mails, numéros de téléphone, relevés bancaires — ne supprimez rien, ça sert pour la plainte et le remboursement éventuel.</span></li>
+    </ol>
+  </section>
+
+</main>
+
+<footer>
+  Site d'information et de sensibilisation. Ne demande jamais vos identifiants, coordonnées bancaires ou informations personnelles.<br>
+  Construit avec <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>.
+</footer>
+
+<script>
+// ---------- Fraud type data ----------
+const fraudTypes = [
+  {
+    icon: "🎣",
+    title: "Hameçonnage (phishing)",
+    short: "Faux e-mails ou SMS imitant une banque, un service public ou une entreprise connue.",
+    how: "L'attaquant envoie un message qui imite parfaitement une marque de confiance (banque, Colissimo, CAF, Netflix...) et crée un sentiment d'urgence : compte bloqué, colis en attente, facture impayée. Le lien mène vers une fausse page qui vole vos identifiants.",
+    examples: [
+      "« Votre compte a été suspendu suite à une activité inhabituelle. Cliquez ici sous 24h pour éviter la fermeture définitive. »",
+      "« Votre colis est en attente de paiement de frais de douane de 2,99€. Réglez ici avant son retour à l'expéditeur. »"
+    ],
+    flags: [
+      "URL qui ressemble à la vraie mais avec une faute ou un domaine différent (ex: bnp-paribas-secure.com au lieu du vrai domaine)",
+      "Urgence artificielle et délai très court",
+      "Fautes d'orthographe ou de mise en page inhabituelles pour la marque",
+      "Demande de confirmer un mot de passe ou un code reçu par SMS"
+    ]
+  },
+  {
+    icon: "🖥",
+    title: "Faux support technique",
+    short: "Un faux technicien (Microsoft, antivirus...) vous contacte ou affiche une alerte pour prendre le contrôle de votre PC.",
+    how: "Une fenêtre pop-up alarmante apparaît en naviguant («Votre PC est infecté, appelez ce numéro»), ou un appel se présente comme venant d'un support officiel. L'objectif est de vous faire installer un logiciel d'accès à distance puis de vous facturer un faux dépannage ou de voler vos données bancaires.",
+    examples: [
+      "Pop-up plein écran avec une alarme sonore : « ALERTE SÉCURITÉ WINDOWS : votre ordinateur est bloqué, appelez immédiatement le 0800 XXX XXX »",
+      "Appel entrant : « Bonjour, je suis du support Microsoft, nous avons détecté un virus critique sur votre machine. »"
+    ],
+    flags: [
+      "Microsoft, Apple ou un antivirus ne vous appellent jamais spontanément",
+      "Demande d'installer TeamViewer, AnyDesk ou un logiciel similaire",
+      "Facturation immédiate par carte bancaire ou cartes cadeaux",
+      "Pression psychologique et refus de raccrocher poliment"
+    ]
+  },
+  {
+    icon: "🛒",
+    title: "Fausses boutiques en ligne",
+    short: "Sites qui vendent des produits à prix cassé mais qui n'existent pas ou ne sont jamais livrés.",
+    how: "Un site très bien conçu (parfois via une pub Facebook/Instagram) propose des produits de marque à prix très réduits. Le paiement est pris mais rien n'est livré, ou un produit contrefait de mauvaise qualité arrive.",
+    examples: [
+      "Pub Instagram : « Déstockage -80% chaussures de marque, livraison 48h, stock limité ! » menant vers un site créé il y a 3 semaines",
+      "Site sans mentions légales, sans vraie adresse, avec uniquement un formulaire de carte bancaire"
+    ],
+    flags: [
+      "Prix anormalement bas par rapport au marché",
+      "Nom de domaine créé très récemment",
+      "Aucune mention légale, pas de numéro de téléphone ou adresse vérifiable",
+      "Avis clients tous identiques ou absents",
+      "Seul moyen de paiement : virement ou carte sans 3D Secure"
+    ]
+  },
+  {
+    icon: "💔",
+    title: "Arnaque sentimentale (romance scam)",
+    short: "Une relation amoureuse en ligne construite sur plusieurs semaines, utilisée pour demander de l'argent.",
+    how: "Le fraudeur crée un faux profil séduisant sur un réseau social ou une appli de rencontre, construit une relation de confiance pendant des semaines, puis invente une urgence (hospitalisation, blocage de fonds à l'étranger, billet d'avion) pour demander de l'argent, souvent de façon répétée.",
+    examples: [
+      "« Mon amour, je suis bloqué à l'aéroport, la douane me demande 800€ de frais que je n'ai pas, peux-tu m'aider juste cette fois ? »",
+      "Profil avec photos de mannequin/militaire, qui refuse systématiquement les appels vidéo"
+    ],
+    flags: [
+      "Refuse les appels vidéo ou rencontres en personne",
+      "Déclaration d'amour très rapide",
+      "Demandes d'argent récurrentes pour des urgences variées",
+      "Profil avec peu de photos, souvent volées à quelqu'un d'autre (vérifiable par recherche d'image inversée)"
+    ]
+  },
+  {
+    icon: "📈",
+    title: "Fraude à l'investissement / crypto",
+    short: "Promesses de rendements garantis et très élevés sur des placements financiers ou crypto-monnaies.",
+    how: "Une plateforme ou un «conseiller» promet des rendements garantis élevés (souvent 10-30% par mois) sur des investissements crypto ou forex. Un faux tableau de bord montre des gains fictifs pour encourager à réinvestir davantage, jusqu'à ce que tout retrait soit bloqué.",
+    examples: [
+      "« Notre algorithme garantit 15% de rendement par mois, sans risque. Commencez avec seulement 250€. »",
+      "Tableau de bord affichant un solde de 12 000€ qui ne peut jamais être retiré sans payer d'abord des « frais de déblocage »"
+    ],
+    flags: [
+      "Rendement garanti et élevé présenté comme « sans risque » (ça n'existe pas en investissement réel)",
+      "Pression pour réinvestir les gains affichés plutôt que les retirer",
+      "Frais supplémentaires exigés avant tout retrait",
+      "Plateforme non régulée par l'autorité financière du pays"
+    ]
+  },
+  {
+    icon: "🪪",
+    title: "Usurpation d'identité",
+    short: "Vol d'informations personnelles pour ouvrir des comptes, souscrire des crédits ou commettre des fraudes en votre nom.",
+    how: "Le fraudeur collecte vos données (pièce d'identité, justificatifs, informations publiques sur les réseaux sociaux) via du phishing, une fuite de données ou des documents mal sécurisés, puis les utilise pour ouvrir un compte, souscrire un crédit ou faire des achats en votre nom.",
+    examples: [
+      "Réception d'une facture ou relance pour un crédit jamais souscrit",
+      "Un ami reçoit un message depuis votre compte piraté demandant de l'argent en urgence"
+    ],
+    flags: [
+      "Courriers ou e-mails concernant des services que vous n'avez jamais utilisés",
+      "Notifications de connexion depuis un lieu inconnu",
+      "Factures ou relances de crédit inconnues",
+      "Impossibilité soudaine de se connecter à un compte habituel"
+    ]
+  },
+  {
+    icon: "📱",
+    title: "Smishing & Vishing (SMS et appels frauduleux)",
+    short: "Faux SMS ou appels téléphoniques imitant une administration, un livreur ou un proche en détresse.",
+    how: "Un SMS ou appel imite une administration (impôts, CAF, Ameli) ou un service de livraison, souvent avec un lien court. Une variante : l'arnaque «au président» ou «faux conseiller bancaire» par téléphone, qui demande un virement ou un code reçu par SMS.",
+    examples: [
+      "SMS : « Ameli : vous avez un remboursement de 83,40€ en attente, cliquez ici pour le recevoir »",
+      "Appel : « Bonjour, je suis votre conseiller bancaire, nous avons détecté une fraude, pouvez-vous me confirmer le code que vous venez de recevoir ? »"
+    ],
+    flags: [
+      "Jamais une banque ne demande le code reçu par SMS par téléphone",
+      "Lien raccourci ou domaine qui ne correspond pas à l'organisme officiel",
+      "Demande de rappeler un numéro surtaxé",
+      "Sentiment d'urgence combiné à une demande d'action immédiate"
+    ]
+  }
+];
+
+const grid = document.getElementById('fraud-grid');
+const detailBox = document.getElementById('fraud-detail');
+
+fraudTypes.forEach((f, i) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `<span class="card-icon">${f.icon}</span><h3>${f.title}</h3><p>${f.short}</p>`;
+  card.onclick = () => showDetail(i);
+  grid.appendChild(card);
+});
+
+function showDetail(i) {
+  const f = fraudTypes[i];
+  detailBox.innerHTML = `
+    <button class="close-detail" onclick="closeDetail()">Fermer ✕</button>
+    <h3 style="margin-top:0">${f.icon} ${f.title}</h3>
+    <h4>Comment ça fonctionne</h4>
+    <p>${f.how}</p>
+    <h4>Exemples concrets</h4>
+    ${f.examples.map(e => `<div class="example-box">${e}</div>`).join('')}
+    <h4>Signaux d'alerte à repérer</h4>
+    <ul class="flag-list">${f.flags.map(fl => `<li>${fl}</li>`).join('')}</ul>
+  `;
+  detailBox.classList.add('open');
+  detailBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+function closeDetail() { detailBox.classList.remove('open'); }
+
+// ---------- Checklist ----------
+const checklistItems = [
+  { t: "Je vérifie l'expéditeur réel", d: "L'adresse e-mail ou le numéro correspond-il vraiment à l'organisme (pas juste le nom affiché) ?" },
+  { t: "Je ne clique pas directement sur le lien", d: "Je tape moi-même l'adresse officielle dans le navigateur plutôt que de cliquer." },
+  { t: "Je vérifie l'URL avant de saisir quoi que ce soit", d: "Le domaine correspond exactement au site officiel, sans faute ni extension suspecte." },
+  { t: "Je me méfie de toute urgence artificielle", d: "« Agissez sous 24h » ou « compte bloqué immédiatement » sont des leviers de pression classiques." },
+  { t: "Je ne donne jamais un code reçu par SMS à quelqu'un", d: "Aucune banque, administration ou support technique légitime ne le demande au téléphone." },
+  { t: "Je vérifie le prix par rapport au marché", d: "Un prix anormalement bas pour un produit ou un rendement financier doit alerter." },
+  { t: "Je n'installe pas de logiciel d'accès à distance à la demande d'un inconnu", d: "TeamViewer, AnyDesk, etc. ne doivent être installés qu'à ma propre initiative." },
+  { t: "Je vérifie l'existence légale du site ou de l'interlocuteur", d: "Mentions légales, ancienneté du domaine, avis indépendants, immatriculation si c'est un placement financier." }
+];
+const checklistBox = document.getElementById('checklist-box');
+checklistItems.forEach((c, i) => {
+  const div = document.createElement('div');
+  div.className = 'check-item';
+  div.innerHTML = `<input type="checkbox" id="chk${i}"><label for="chk${i}"><b>${c.t}</b><span>${c.d}</span></label>`;
+  checklistBox.appendChild(div);
+});
+
+// ---------- Quiz ----------
+const quizData = [
+  {
+    scenario: "SMS reçu : « Colissimo : votre colis n'a pas pu être livré. Frais de réexpédition requis : https://colissimo-suivi-fr.net/pay »",
+    q: "Ce message est-il fiable ?",
+    options: ["Oui, c'est le format habituel de Colissimo", "Non, c'est probablement une arnaque"],
+    correct: 1,
+    explain: "Le vrai domaine de Colissimo est laposte.fr, pas « colissimo-suivi-fr.net ». Les transporteurs ne demandent quasiment jamais de frais supplémentaires par SMS avec un lien de paiement direct."
+  },
+  {
+    scenario: "Un profil de rencontre très séduisant déclare son amour après 5 jours d'échange, refuse systématiquement les appels vidéo, et demande ensuite 500€ pour un « problème de visa ».",
+    q: "Que pensez-vous de cette situation ?",
+    options: ["C'est une coïncidence malheureuse, rien d'anormal", "Ce sont des signaux typiques d'une arnaque sentimentale"],
+    correct: 1,
+    explain: "Déclaration rapide, refus d'appel vidéo, puis demande d'argent pour une urgence : c'est le schéma classique du romance scam."
+  },
+  {
+    scenario: "Une plateforme d'investissement crypto garantit « 20% de gain par mois, sans aucun risque » et affiche un tableau de bord avec vos gains en temps réel.",
+    q: "Ce type de promesse est-il réaliste ?",
+    options: ["Oui, les cryptos peuvent générer ce type de rendement garanti", "Non, aucun investissement légitime ne garantit un rendement fixe élevé"],
+    correct: 1,
+    explain: "Aucun placement financier légitime ne peut garantir un rendement fixe et élevé : le risque existe toujours. Un tableau de bord qui affiche des gains que vous ne pouvez jamais retirer est un signal classique de fraude."
+  },
+  {
+    scenario: "Pop-up plein écran avec une sirène : « ALERTE : 3 virus détectés sur votre PC Windows. Appelez immédiatement le 08XX XXX XXX. »",
+    q: "Faut-il appeler ce numéro ?",
+    options: ["Oui, mieux vaut vérifier avec un technicien", "Non, il faut fermer la fenêtre sans appeler"],
+    correct: 1,
+    explain: "Windows n'affiche jamais ce type d'alerte avec un numéro de téléphone à appeler. Il faut fermer le navigateur (ou forcer la fermeture via le gestionnaire des tâches) sans jamais appeler ni installer quoi que ce soit."
+  },
+  {
+    scenario: "E-mail de « votre banque » : « Suite à une tentative de connexion suspecte, merci de confirmer votre identité en cliquant ici sous 24h, faute de quoi votre compte sera clôturé. »",
+    q: "Comment réagir ?",
+    options: ["Cliquer rapidement avant l'expiration du délai", "Se connecter directement via le site officiel ou l'appli, sans cliquer sur le lien"],
+    correct: 1,
+    explain: "L'urgence et la menace de clôture sont des leviers de pression classiques du phishing. Il faut toujours passer par le site officiel tapé manuellement ou l'application, jamais par le lien de l'e-mail."
+  },
+  {
+    scenario: "Un ami vous envoie un message sur les réseaux sociaux : « Urgent, j'ai perdu mon téléphone, peux-tu m'envoyer 200€ par virement rapide, je te rembourse demain. »",
+    q: "Que faire avant d'envoyer l'argent ?",
+    options: ["Envoyer directement, c'est un ami", "Appeler cet ami sur son numéro habituel pour vérifier avant d'envoyer quoi que ce soit"],
+    correct: 1,
+    explain: "C'est un schéma classique de piratage de compte : le fraudeur usurpe le compte d'un proche. Toujours vérifier par un autre canal (appel, SMS sur le numéro connu) avant tout envoi d'argent."
+  },
+  {
+    scenario: "Site de vente en ligne avec des chaussures de marque à -85%, créé il y a 2 semaines, sans mentions légales, paiement uniquement par virement bancaire.",
+    q: "Peut-on faire confiance à ce site ?",
+    options: ["Oui si les photos des produits sont de bonne qualité", "Non, plusieurs signaux indiquent une fausse boutique"],
+    correct: 1,
+    explain: "Prix anormalement bas, domaine très récent, absence de mentions légales et paiement uniquement par virement (non protégé) sont des signaux cumulés de fausse boutique en ligne."
+  },
+  {
+    scenario: "Appel : « Bonjour, je suis votre conseiller bancaire habituel, nous avons bloqué une opération frauduleuse, pouvez-vous me donner le code reçu par SMS pour l'annuler ? »",
+    q: "Faut-il donner ce code ?",
+    options: ["Oui, c'est nécessaire pour annuler la fraude", "Non, aucune banque ne demande ce code par téléphone"],
+    correct: 1,
+    explain: "Ce code sert justement à valider une opération (souvent un virement frauduleux initié par l'attaquant lui-même). Aucun conseiller bancaire légitime ne le demandera jamais par téléphone."
+  },
+  {
+    scenario: "E-mail provenant d'une adresse en @gouv-impots-remboursement.com annonçant un remboursement d'impôt de 237€ à réclamer en renseignant vos coordonnées bancaires.",
+    q: "Ce domaine est-il officiel ?",
+    options: ["Oui, il contient bien le mot « gouv »", "Non, le vrai domaine des impôts est impots.gouv.fr, pas cette variante"],
+    correct: 1,
+    explain: "Contenir le mot « gouv » ne suffit pas : seul le domaine officiel impots.gouv.fr est légitime. Les administrations ne demandent jamais de coordonnées bancaires par e-mail pour un remboursement."
+  },
+  {
+    scenario: "Un recruteur contacte par message pour un « emploi à domicile » payant très bien, demandant d'abord d'acheter du matériel ou de payer une formation avant de commencer.",
+    q: "Est-ce une offre d'emploi légitime ?",
+    options: ["Oui, certaines formations sont payantes au départ", "Non, un vrai employeur ne demande jamais de payer pour commencer un emploi", ],
+    correct: 1,
+    explain: "Demander de l'argent au candidat avant même de commencer (matériel, formation, « frais de dossier ») est un signal quasi certain d'arnaque à l'emploi."
+  }
+];
+
+let quizIndex = 0;
+let quizScore = 0;
+const quizBox = document.getElementById('quiz-box');
+
+function renderQuiz() {
+  if (quizIndex >= quizData.length) {
+    quizBox.innerHTML = `
+      <div class="quiz-result">
+        <div>Quiz terminé !</div>
+        <div class="score">${quizScore} / ${quizData.length}</div>
+        <div>${scoreMessage(quizScore)}</div>
+        <button class="quiz-restart" onclick="restartQuiz()">Recommencer</button>
+      </div>`;
+    return;
+  }
+  const q = quizData[quizIndex];
+  let dots = '';
+  for (let i = 0; i < quizData.length; i++) {
+    dots += `<div class="dot ${i < quizIndex ? 'done' : ''}"></div>`;
+  }
+  quizBox.innerHTML = `
+    <div class="quiz-progress">${dots}</div>
+    <div class="quiz-question">Question ${quizIndex + 1} / ${quizData.length}</div>
+    <div class="quiz-scenario">${q.scenario}</div>
+    <div style="font-weight:600;margin-bottom:14px">${q.q}</div>
+    <div class="quiz-options" id="quiz-options"></div>
+    <div class="quiz-feedback" id="quiz-feedback"></div>
+    <button class="quiz-next" id="quiz-next">Question suivante →</button>
+  `;
+  const optDiv = document.getElementById('quiz-options');
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'quiz-option';
+    btn.textContent = opt;
+    btn.onclick = () => answerQuiz(idx);
+    optDiv.appendChild(btn);
+  });
+}
+
+function answerQuiz(idx) {
+  const q = quizData[quizIndex];
+  const buttons = document.querySelectorAll('.quiz-option');
+  buttons.forEach(b => b.disabled = true);
+  buttons[q.correct].classList.add('correct');
+  if (idx !== q.correct) {
+    buttons[idx].classList.add('wrong');
+  } else {
+    quizScore++;
+  }
+  const feedback = document.getElementById('quiz-feedback');
+  feedback.classList.add('show', idx === q.correct ? 'good' : 'bad');
+  feedback.innerHTML = `<b>${idx === q.correct ? '✅ Correct.' : '❌ Pas tout à fait.'}</b><br>${q.explain}`;
+  document.getElementById('quiz-next').classList.add('show');
+  document.getElementById('quiz-next').onclick = () => { quizIndex++; renderQuiz(); };
+}
+
+function scoreMessage(score) {
+  const pct = score / quizData.length;
+  if (pct === 1) return "Excellent, vous repérez tous les signaux classiques de fraude.";
+  if (pct >= 0.7) return "Très bon score, vous connaissez bien les principaux signaux d'alerte.";
+  if (pct >= 0.4) return "Correct, mais relisez les catégories de fraude ci-dessus pour renforcer vos réflexes.";
+  return "Il est utile de relire attentivement les catégories de fraude ci-dessus avant de continuer.";
+}
+
+function restartQuiz() {
+  quizIndex = 0;
+  quizScore = 0;
+  renderQuiz();
+}
+
+renderQuiz();
+</script>
+
+</body>
+</html>
