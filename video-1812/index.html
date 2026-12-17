@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Guerre de 1812 — prévisualisation TikTok</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="lib/fonts.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; font-family: -apple-system, system-ui, sans-serif; }
+  #wrap { display: flex; gap: 24px; height: 100%; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+  #stage { position: relative; height: calc(100vh - 32px); aspect-ratio: 9 / 16; box-shadow: 0 10px 40px #000; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #safe { pointer-events: none; display: none; }
+  #panel { width: 280px; display: flex; flex-direction: column; gap: 12px; }
+  #panel h1 { font-size: 18px; margin: 0 0 6px; }
+  button { font-size: 16px; padding: 10px; border-radius: 8px; border: 0; background: #b3261e; color: #fff; cursor: pointer; }
+  button.alt { background: #444; }
+  input[type=range] { width: 100%; }
+  #time { font-variant-numeric: tabular-nums; font-size: 22px; }
+  .hint { font-size: 13px; color: #aaa; line-height: 1.4; }
+  body.export #panel, body.export #safe { display: none !important; }
+  body.export #wrap { padding: 0; display: block; }
+  body.export #stage { height: 1920px; width: 1080px; box-shadow: none; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="c" width="1080" height="1920"></canvas>
+    <canvas id="safe" width="1080" height="1920"></canvas>
+  </div>
+  <div id="panel">
+    <h1>La guerre de 1812 — aperçu</h1>
+    <div id="time">0.00 s / 45 s</div>
+    <input id="scrub" type="range" min="0" max="45" step="0.0333" value="0">
+    <button id="play">▶ Lecture</button>
+    <button id="restart" class="alt">⏮ Recommencer</button>
+    <label><input id="showSafe" type="checkbox"> Montrer les zones cachées par TikTok</label>
+    <p class="hint">Espace = lecture/pause · ← → = 1 image · Le rendu ici est exactement le même que dans le MP4 (sans musique).</p>
+  </div>
+</div>
+<script src="lib/d3.min.js"></script>
+<script src="lib/geo.js"></script>
+<script src="lib/anim.js"></script>
+<script>
+(async function () {
+  const V = window.VIDEO;
+  if (new URLSearchParams(location.search).has('export')) document.body.classList.add('export');
+  await V.ready;
+  window.VIDEO_READY = true;
+  if (document.body.classList.contains('export')) return;
+
+  const scrub = document.getElementById('scrub'), timeEl = document.getElementById('time');
+  const playBtn = document.getElementById('play');
+  let t = 0, playing = false, last = 0;
+  const show = () => { V.render(t); scrub.value = t; timeEl.textContent = t.toFixed(2) + ' s / ' + V.DURATION + ' s'; };
+  function loop(now) {
+    if (!playing) return;
+    t += (now - last) / 1000; last = now;
+    if (t >= V.DURATION) { t = V.DURATION; playing = false; playBtn.textContent = '▶ Lecture'; }
+    show();
+    if (playing) requestAnimationFrame(loop);
+  }
+  function toggle() {
+    if (!playing && t >= V.DURATION) t = 0;
+    playing = !playing; playBtn.textContent = playing ? '⏸ Pause' : '▶ Lecture';
+    if (playing) { last = performance.now(); requestAnimationFrame(loop); }
+  }
+  playBtn.onclick = toggle;
+  document.getElementById('restart').onclick = () => { t = 0; show(); if (!playing) toggle(); };
+  scrub.oninput = () => { t = +scrub.value; show(); };
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    if (e.code === 'ArrowRight') { t = Math.min(V.DURATION, t + 1 / V.FPS); show(); }
+    if (e.code === 'ArrowLeft') { t = Math.max(0, t - 1 / V.FPS); show(); }
+  });
+
+  // Zones cachées par l'interface TikTok (aperçu seulement, jamais dans le MP4)
+  const safe = document.getElementById('safe'), sc = safe.getContext('2d');
+  sc.fillStyle = 'rgba(255,0,180,0.28)';
+  sc.fillRect(0, V.H - V.SAFE_BOTTOM, V.W, V.SAFE_BOTTOM);
+  sc.fillRect(V.W - V.SAFE_RIGHT, 0, V.SAFE_RIGHT, V.H - V.SAFE_BOTTOM);
+  document.getElementById('showSafe').onchange = (e) => { safe.style.display = e.target.checked ? 'block' : 'none'; };
+  show();
+})();
+</script>
+</body>
+</html>

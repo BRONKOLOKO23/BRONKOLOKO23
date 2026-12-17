@@ -1,0 +1,13 @@
+{
+  "name": "video-1812",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vidéo TikTok animée : la guerre de 1812 (carte D3 + export MP4)",
+  "scripts": {
+    "export": "node export.js",
+    "captures": "node export.js --shots 2,12,30,42"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.0"
+  }
+}
