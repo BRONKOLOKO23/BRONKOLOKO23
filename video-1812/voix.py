@@ -20,15 +20,15 @@ DUREE_VIDEO = 45.0
 
 # (début en secondes, fin à ne pas dépasser, phrase) — calé sur les scènes de lib/anim.js
 REPLIQUES = [
-    (0.3, 4.1, "1812. Les États-Unis pensaient que ce serait facile."),
-    (4.3, 9.1, "Le plan : envahir le Canada britannique, et le prendre."),
-    (9.4, 14.1, "Août 1812 : Isaac Brock et Tecumseh forcent Détroit à capituler."),
-    (14.3, 18.2, "En octobre, à Queenston Heights, les Américains sont repoussés."),
-    (18.5, 23.1, "En 1813, les Américains attaquent York, l'actuelle Toronto, et y mettent le feu."),
-    (23.4, 28.2, "Mais à Châteauguay et à Crysler's Farm, ils sont stoppés. Montréal est sauvée."),
-    (28.5, 34.1, "En 1814, les Britanniques ripostent : ils brûlent Washington… même la Maison-Blanche."),
-    (34.4, 40.3, "Décembre 1814, traité de Gand. Résultat : aucune frontière ne change."),
-    (40.6, 44.8, "Le Canada est resté le Canada."),
+    (0.3, 4.1, "1812. Les États-Unis croient que ce sera facile."),
+    (4.3, 9.1, "Leur plan ? Envahir le Canada… et le garder."),
+    (9.4, 14.1, "Mais Brock et Tecumseh frappent fort. Détroit tombe !"),
+    (14.3, 18.2, "Queenston Heights : les Américains reculent."),
+    (18.5, 23.1, "En 1813, ils incendient York, l'actuelle Toronto."),
+    (23.4, 28.2, "Mais devant Montréal… ils sont stoppés net."),
+    (28.3, 34.2, "1814 : Washington brûle… même la Maison-Blanche !"),
+    (34.4, 40.3, "Le traité de Gand met fin à la guerre. Et aucune frontière ne bouge !"),
+    (40.6, 44.8, "Le Canada est resté… le Canada."),
 ]
 
 
@@ -46,14 +46,16 @@ async def main():
     morceaux = []
     for i, (debut, fin, texte) in enumerate(REPLIQUES):
         f = os.path.join(tmp, f'{i}.mp3')
-        vitesse = 8
-        while True:  # accélère un peu si la phrase est trop longue pour sa scène
+        vitesse = 0  # vitesse naturelle ; si une phrase dépasse, raccourcis-la plutôt que d'accélérer
+        while True:
             await dire(texte, f, vitesse)
             d = duree(f)
-            if debut + d <= fin or vitesse >= 40:
+            if debut + d <= fin or vitesse >= 6:
                 break
-            vitesse += 4
-        print(f'{debut:5.1f}s  {d:4.1f}s  (+{vitesse}%)  {texte}')
+            vitesse += 2
+        if debut + d > fin:
+            print(f'  ATTENTION : phrase trop longue de {debut + d - fin:.1f} s, raccourcis-la.')
+        print(f'{debut:5.1f}s  {d:4.1f}s / {fin - debut:4.1f}s  ({vitesse:+d}%)  {texte}')
         morceaux.append((debut, f))
 
     # Assemble les répliques à leur place sur 45 s
