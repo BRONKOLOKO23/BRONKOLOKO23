@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Et si les dinosaures étaient encore là ?</title>
+<style>
+@font-face{font-family:'Lucky';src:url('fonts/LuckiestGuy-Regular.ttf')}
+@font-face{font-family:'Bangers';src:url('fonts/Bangers-Regular.ttf')}
+html,body{margin:0;background:#111;height:100%}
+canvas{display:block;height:100vh;width:auto;margin:0 auto;cursor:pointer}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="anim.js"></script>
+<script>
+// Preview mode (click to play with sound). The renderer calls window.render(t) directly.
+if(!window.__RENDER__){
+  const a=new Audio('audio.wav'); let start=null;
+  document.fonts.ready.then(()=>render(0));
+  document.getElementById('c').onclick=()=>{a.currentTime=0;a.play().catch(()=>{});start=performance.now();};
+  (function loop(){ if(start!=null){const t=(performance.now()-start)/1000; if(t<30) render(t); else start=null;} requestAnimationFrame(loop);})();
+}
+</script>
+</body></html>
