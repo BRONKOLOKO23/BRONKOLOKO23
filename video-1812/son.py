@@ -19,19 +19,25 @@ if os.environ.get('EDGE_TTS_CA'):
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 VOIX = sys.argv[sys.argv.index('--voix') + 1] if '--voix' in sys.argv else 'fr-FR-HenriNeural'
-DUREE_VIDEO = 45.0
 
 # (début en secondes, fin à ne pas dépasser, phrase) — calé sur les scènes de lib/anim.js
 REPLIQUES = [
-    (0.3, 4.1, "1812. Les États-Unis croient que ce sera facile."),
-    (4.3, 9.1, "Leur plan ? Envahir le Canada… et le garder."),
-    (9.4, 14.1, "Mais Brock et Tecumseh frappent fort. Détroit tombe !"),
-    (14.3, 18.2, "Queenston Heights : les Américains reculent."),
-    (18.5, 23.1, "En 1813, ils incendient York, l'actuelle Toronto."),
-    (23.4, 28.2, "Mais devant Montréal… ils sont stoppés net."),
-    (28.3, 34.2, "1814 : Washington brûle… même la Maison-Blanche !"),
-    (34.4, 40.3, "Le traité de Gand met fin à la guerre. Et aucune frontière ne bouge !"),
-    (40.6, 44.8, "Le Canada est resté… le Canada."),
+    (0.15, 3.35, "Et si le Canada était devenu américain ?"),
+    (3.38, 5.4, "Juin 1812."),
+    (5.4, 9.1, "Pour les Américains, ce sera facile."),
+    (9.3, 12.0, "Le plan : envahir le Canada."),
+    (12.1, 15.1, "Ils sont quatorze fois plus nombreux !"),
+    (16.0, 21.1, "Détroit tombe : deux mille cinq cents Américains se rendent !"),
+    (21.05, 24.5, "À Queenston Heights, les Américains sont repoussés…"),
+    (24.6, 27.0, "mais Brock y laisse la vie."),
+    (27.4, 33.0, "En 1813, les Américains incendient York, l'actuelle Toronto."),
+    (33.3, 39.0, "Cap sur Montréal… mais à Châteauguay, ils sont stoppés net !"),
+    (39.3, 45.0, "1814 : Washington brûle… même la Maison-Blanche !"),
+    (45.2, 49.0, "Le lendemain, une tornade éteint l'incendie !"),
+    (49.3, 54.2, "Baltimore résiste aux bombes… et l'hymne américain est né !"),
+    (54.4, 60.1, "Traité de Gand. Résultat : aucune frontière ne bouge !"),
+    (60.3, 64.4, "Bonus : une grande bataille… après la paix !"),
+    (64.8, 69.8, "Bref… le Canada est resté le Canada."),
 ]
 
 
@@ -126,9 +132,53 @@ def chime():
     return np.stack([x, np.roll(x, 300)], 1)
 
 
+def riser(d):
+    n = int(d * SR); tt = np.arange(n) / SR; ph = tt / d
+    x = lowpass(RNG.standard_normal(n), 200 + 5000 * ph ** 2) * ph ** 2 * 1.5
+    x += np.sin(2 * np.pi * np.cumsum(80 + 300 * ph ** 2) / SR) * ph ** 3 * 0.5
+    return np.stack([x, x], 1)
+
+
+def bruit_long(d, cut, amp, fin=0.5):
+    n = int(d * SR)
+    x = lowpass(RNG.standard_normal(n), cut) * amp * env(n, min(0.8, d / 3), min(fin, d / 3))
+    return np.stack([x, np.roll(x, 400)], 1)
+
+
+def pluie(d):
+    n = int(d * SR)
+    w = RNG.standard_normal(n)
+    x = (w - lowpass(w, 1500)) * 0.5 * env(n, 0.8, 0.8)
+    return np.stack([x, np.roll(x, 900)], 1)
+
+
+def tonnerre():
+    d = 3.0; n = int(d * SR); tt = np.arange(n) / SR
+    crack = (RNG.standard_normal(n) - lowpass(RNG.standard_normal(n), 3000)) * np.exp(-tt * 25) * 0.8
+    rumble = lowpass(lowpass(RNG.standard_normal(n), 120), 120) * 9 * np.exp(-tt * 1.2) * (1 - np.exp(-tt * 20))
+    x = np.tanh(crack + rumble)
+    return np.stack([x, x], 1)
+
+
+def sifflement():
+    d = 0.85; n = int(d * SR); tt = np.arange(n) / SR
+    f = 2200 - 1400 * tt / d
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.25 * env(n, 0.05, 0.1)
+    x += (RNG.standard_normal(n) - lowpass(RNG.standard_normal(n), 2000)) * 0.08
+    return np.stack([x * 0.8, x], 1)
+
+
+def frappe():
+    d = 0.05; n = int(d * SR); tt = np.arange(n) / SR
+    x = (RNG.standard_normal(n) - lowpass(RNG.standard_normal(n), 2500)) * np.exp(-tt * 140) * 0.9
+    x += np.sin(2 * np.pi * 1800 * tt) * np.exp(-tt * 200) * 0.3
+    return np.stack([x, x], 1)
+
+
 def effets(events, total):
     out = np.zeros((int(total * SR) + SR, 2))
-    gain = {'whoosh': 0.55, 'swoosh': 0.35, 'boom': 0.9, 'punch': 0.45, 'tick': 0.5, 'fire': 0.35, 'chime': 0.6}
+    gain = {'whoosh': 0.55, 'swoosh': 0.35, 'boom': 0.9, 'punch': 0.45, 'tick': 0.5, 'fire': 0.35, 'chime': 0.6,
+            'riser': 0.5, 'waves': 0.35, 'whistle': 0.35, 'burst': 0.45, 'rain': 0.35, 'wind': 0.5, 'thunder': 0.8, 'type': 0.25}
     for e in events:
         typ = e['type']
         if typ == 'whoosh': snd = whoosh(max(0.6, min(e['d'], 3.0)))
@@ -137,8 +187,17 @@ def effets(events, total):
         elif typ == 'punch': snd = punch(e.get('big'))
         elif typ == 'tick': snd = tick()
         elif typ == 'fire': snd = fire(e['d'], e.get('big'))
-        elif typ == 'chime': snd = chime()
+        elif typ == 'chime': snd = chime()[: int(SR * (1.2 if e.get('short') else 2.6))]
+        elif typ == 'riser': snd = riser(e['d'])
+        elif typ == 'waves': snd = bruit_long(e['d'], 500, 1.2)
+        elif typ == 'wind': snd = bruit_long(e['d'], 300, 2.2, fin=1.0)
+        elif typ == 'rain': snd = pluie(e['d'])
+        elif typ == 'thunder': snd = tonnerre()
+        elif typ == 'whistle': snd = sifflement()
+        elif typ == 'burst': snd = boom() * 0.6
+        elif typ == 'type': snd = frappe()
         else: continue
+        if e.get('soft'): snd = snd * 0.5
         i = int(e['t'] * SR)
         snd = snd[: max(0, len(out) - i)]
         out[i:i + len(snd)] += snd * gain[typ]
@@ -168,7 +227,7 @@ async def voix_off(voix):
         while True:
             await dire(texte, f, vitesse)
             d = duree(f)
-            if debut + d <= fin or vitesse >= 6:
+            if debut + d <= fin or vitesse >= 12:
                 break
             vitesse += 2
         if debut + d > fin:
@@ -183,7 +242,7 @@ async def voix_off(voix):
         ms = int(debut * 1000)
         filtres.append(f'[{i}:a]aresample=48000,adelay={ms}|{ms}[a{i}]')
     mix = ''.join(f'[a{i}]' for i in range(len(morceaux)))
-    filtres.append(f'{mix}amix=inputs={len(morceaux)}:normalize=0,apad,atrim=0:{DUREE_VIDEO},'
+    filtres.append(f'{mix}amix=inputs={len(morceaux)}:normalize=0,apad,atrim=0:{duree(os.path.join(ICI, "guerre-1812.mp4"))},'
                    f'loudnorm=I=-16:TP=-1.5:LRA=11[out]')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *entrees, '-filter_complex', ';'.join(filtres),
                     '-map', '[out]', '-ac', '2', '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', voix], check=True)
@@ -200,9 +259,10 @@ async def main():
     if not os.path.exists(ev_file):
         sys.exit("events.json introuvable : lance d'abord « npm run export ».")
     events = json.load(open(ev_file))
+    duree_video = duree(os.path.join(ICI, 'guerre-1812.mp4'))
     tmp = tempfile.mkdtemp()
     wav = os.path.join(tmp, 'sfx.wav')
-    ecrire_wav(wav, effets(events, DUREE_VIDEO))
+    ecrire_wav(wav, effets(events, duree_video))
     sfx = os.path.join(ICI, 'effets-sonores.m4a')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '192k', sfx], check=True)
     print('Effets sonores :', sfx, f'({len(events)} effets)')

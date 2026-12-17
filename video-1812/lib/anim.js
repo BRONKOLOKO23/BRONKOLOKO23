@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const W = 1080, H = 1920, FPS = 30, DURATION = 45;
+  const W = 1080, H = 1920, FPS = 30, DURATION = 70;
 
   // Zones sûres TikTok : 300 px en bas, 150 px à droite.
   const SAFE_RIGHT = 150, SAFE_BOTTOM = 300;
@@ -79,29 +79,34 @@
   const S0 = W / Math.hypot(b[0] - a[0], b[1] - a[1]);
   proj.scale(S0);
   const P0 = (lon, lat) => proj([lon, lat]);
-  const path = d3.geoPath(proj);
+  const pathMain = d3.geoPath(proj);
 
   // Images-clés de la caméra : centre (lon, lat) + zoom k (1 = vue large).
   // ease : 'move' = mouvement fluide, 'drift' = dérive lente.
   const CAM = [
-    { t: 0.0, lon: -84.0, lat: 38.0, k: 0.5 },                          // intro : tout le continent
-    { t: 1.5, lon: -75.5, lat: 42.6, k: 1.1, ease: 'move' },            // plongée rapide vers l'est
-    { t: 4.0, lon: -76.0, lat: 43.2, k: 1.32, ease: 'drift' },          // scène 1 : zoom lent
-    { t: 5.2, lon: -77.4, lat: 43.6, k: 1.75, ease: 'move' },           // scène 2 : le plan
-    { t: 9.0, lon: -77.4, lat: 43.7, k: 1.85, ease: 'drift' },
-    { t: 10.4, lon: -82.75, lat: 42.35, k: 8.5, ease: 'move' },         // scène 3 : Détroit
-    { t: 14.0, lon: -82.75, lat: 42.33, k: 9.0, ease: 'drift' },
-    { t: 15.3, lon: -79.0, lat: 43.19, k: 24, ease: 'move' },           // scène 4 : Niagara
-    { t: 18.0, lon: -79.0, lat: 43.19, k: 25, ease: 'drift' },
-    { t: 19.3, lon: -78.15, lat: 43.75, k: 6.2, ease: 'move' },         // scène 5 : York
-    { t: 23.0, lon: -78.15, lat: 43.75, k: 6.5, ease: 'drift' },
-    { t: 24.6, lon: -74.75, lat: 44.95, k: 6.4, ease: 'move' },         // scène 6 : Montréal
-    { t: 28.0, lon: -74.75, lat: 44.95, k: 6.8, ease: 'drift' },
-    { t: 31.0, lon: -76.6, lat: 38.7, k: 6.0, ease: 'move' },          // scène 7 : vers Washington
-    { t: 34.0, lon: -76.6, lat: 38.7, k: 6.4, ease: 'drift' },
-    { t: 36.8, lon: -75.5, lat: 42.6, k: 1.1, ease: 'move' },           // scène 8 : retour vue large
-    { t: 40.0, lon: -75.5, lat: 42.8, k: 1.14, ease: 'drift' },
-    { t: 45.0, lon: -75.3, lat: 43.8, k: 1.3, ease: 'drift' },          // scène 9
+    { t: 4.6, lon: -75.5, lat: 42.6, k: 1.1 },                          // fin du globe -> vue large
+    { t: 9.0, lon: -76.0, lat: 43.2, k: 1.32, ease: 'drift' },
+    { t: 10.2, lon: -77.4, lat: 43.6, k: 1.75, ease: 'move' },          // le plan
+    { t: 15.0, lon: -77.4, lat: 43.7, k: 1.85, ease: 'drift' },
+    { t: 16.4, lon: -82.75, lat: 42.35, k: 8.5, ease: 'move' },         // Détroit
+    { t: 21.0, lon: -82.75, lat: 42.33, k: 9.0, ease: 'drift' },
+    { t: 22.3, lon: -79.0, lat: 43.19, k: 24, ease: 'move' },           // Queenston
+    { t: 27.0, lon: -79.0, lat: 43.19, k: 25.5, ease: 'drift' },
+    { t: 28.3, lon: -78.15, lat: 43.75, k: 6.2, ease: 'move' },         // York
+    { t: 33.0, lon: -78.15, lat: 43.75, k: 6.5, ease: 'drift' },
+    { t: 34.6, lon: -74.75, lat: 44.95, k: 6.4, ease: 'move' },         // Montréal
+    { t: 39.0, lon: -74.75, lat: 44.95, k: 6.8, ease: 'drift' },
+    { t: 42.0, lon: -76.6, lat: 38.7, k: 6.0, ease: 'move' },           // Washington
+    { t: 45.0, lon: -76.75, lat: 38.78, k: 6.6, ease: 'drift' },
+    { t: 49.2, lon: -76.85, lat: 38.82, k: 7.2, ease: 'drift' },        // tornade
+    { t: 50.2, lon: -76.48, lat: 39.17, k: 12, ease: 'move' },          // Baltimore
+    { t: 54.2, lon: -76.48, lat: 39.17, k: 13, ease: 'drift' },
+    { t: 56.6, lon: -75.5, lat: 42.6, k: 1.1, ease: 'move' },           // traité : vue large
+    { t: 60.0, lon: -75.5, lat: 42.8, k: 1.14, ease: 'drift' },
+    { t: 61.4, lon: -89.3, lat: 30.3, k: 4.2, ease: 'move' },           // bonus : La Nouvelle-Orléans
+    { t: 64.2, lon: -89.3, lat: 30.3, k: 4.5, ease: 'drift' },
+    { t: 65.8, lon: -75.3, lat: 43.6, k: 1.15, ease: 'move' },          // final : le Canada
+    { t: 70.0, lon: -75.3, lat: 44.4, k: 1.32, ease: 'drift' },
   ];
   const camPts = CAM.map((c) => { const p = P0(c.lon, c.lat); return [p[0], p[1], W / c.k]; });
 
@@ -123,7 +128,7 @@
     proj.scale(S0 * K).translate([FOCUS.x - cx * K, FOCUS.y - cy * K])
       .clipExtent([[-100, -100], [W + 100, H + 100]]);
   }
-  const P = (ll) => proj(ll);
+  let P = (ll) => proj(ll);
 
   /* ------------------------------------------------------------------ */
   /* Texture de papier (générée une seule fois, déterministe)            */
@@ -192,7 +197,7 @@
     { n: 'ATLANTIC OCEAN', ll: [-67.5, 38.0], type: 'water', size: 38, k: [0, 2.5], sp: 8 },
     { n: 'Chesapeake Bay', ll: [-76.05, 37.55], type: 'water', size: 28, k: [3, 99], rot: -70 },
     { n: 'St. Lawrence', ll: [-69.3, 48.55], type: 'water', size: 24, k: [1.6, 3], rot: -32 },
-    { n: 'Detroit', ll: [-83.05, 42.33], type: 'city', size: 30, k: [0.8, 99], dx: -14, dy: -12, al: 'right', red: [11.9, 35.6], z: { dx: -58, dy: 0 } },
+    { n: 'Detroit', ll: [-83.05, 42.33], type: 'city', size: 30, k: [0.8, 99], dx: -14, dy: -12, al: 'right', red: [17.9, 55.6], z: { dx: -58, dy: 0 } },
     { n: 'Amherstburg', ll: [-83.11, 42.10], type: 'city', size: 26, k: [5, 99], dx: -14, dy: 6, al: 'right', brit: true },
     { n: 'York', ll: [-79.38, 43.65], type: 'city', size: 30, k: [0.8, 99], dx: -14, dy: -12, al: 'right', brit: true, z: { dx: 0, dy: -78, al: 'center' } },
     { n: 'Niagara', ll: [-79.07, 43.255], type: 'city', size: 28, k: [5, 99], dx: 14, dy: -16, al: 'left', brit: true },
@@ -205,7 +210,10 @@
     { n: 'Plattsburgh', ll: [-73.45, 44.70], type: 'city', size: 24, k: [4, 99], dx: 12, dy: 18, al: 'left' },
     { n: 'New York', ll: [-74.0, 40.71], type: 'city', size: 26, k: [0.8, 99], dx: 12, dy: 22, al: 'left' },
     { n: 'Boston', ll: [-71.06, 42.36], type: 'city', size: 26, k: [0.8, 99], dx: 12, dy: 18, al: 'left' },
-    { n: 'Baltimore', ll: [-76.61, 39.29], type: 'city', size: 26, k: [3, 99], dx: 12, dy: -10, al: 'left' },
+    { n: 'Baltimore', ll: [-76.61, 39.29], type: 'city', size: 26, k: [3, 99], dx: 12, dy: -10, al: 'left', z: { dx: -14, dy: -16, al: 'right' } },
+    { n: 'New Orleans', ll: [-90.07, 29.95], type: 'city', size: 30, k: [2.5, 99], dx: -14, dy: -14, al: 'right' },
+    { n: 'Fort McHenry', ll: [-76.58, 39.263], type: 'city', size: 26, k: [9, 99], dx: 14, dy: 26, al: 'left' },
+    { n: 'Gulf of Mexico', ll: [-89.0, 28.4], type: 'water', size: 32, k: [2, 99], sp: 4 },
     { n: 'Washington', ll: [-77.04, 38.90], type: 'city', size: 30, k: [0.8, 99], dx: -14, dy: 8, al: 'right', z: { dx: -72, dy: 24, al: 'right' } },
   ];
 
@@ -267,26 +275,28 @@
   /* ------------------------------------------------------------------ */
   // from/to en [lon, lat]; bend = courbure (fraction de la longueur, + = à gauche)
   const ARROWS = [
-    // Scène 2 — le plan américain
-    { from: [-85.6, 40.5], to: [-81.5, 43.1], bend: 0.2, c: 'blue', t0: 5.3, d: 1.1, out: 8.9, w: 30 },
-    { from: [-77.4, 41.9], to: [-80.1, 43.45], bend: -0.25, c: 'blue', t0: 5.7, d: 1.1, out: 8.9, w: 30 },
-    { from: [-75.6, 42.6], to: [-76.75, 44.75], bend: -0.2, c: 'blue', t0: 6.1, d: 1.1, out: 8.9, w: 30 },
-    { from: [-74.1, 42.2], to: [-73.55, 45.75], bend: 0.12, c: 'blue', t0: 6.5, d: 1.2, out: 8.9, w: 30 },
-    // Scène 3 — Détroit : Hull entre au Haut-Canada, puis Brock & Tecumseh contre-attaquent
-    { from: [-83.25, 42.25], to: [-82.65, 42.27], bend: 0.35, c: 'blue', t0: 9.9, d: 0.9, out: 11.3, w: 24, retract: [11.0, 0.55] },
-    { from: [-82.85, 41.98], to: [-83.07, 42.32], bend: 0.3, c: 'red', t0: 10.9, d: 1.0, out: 13.6, w: 28 },
-    // Scène 4 — Queenston Heights
-    { from: [-78.82, 43.08], to: [-79.03, 43.158], bend: -0.25, c: 'blue', t0: 15.2, d: 0.9, out: 17.4, w: 26, retract: [16.7, 0.5] },
-    { from: [-79.13, 43.27], to: [-79.065, 43.168], bend: 0.35, c: 'red', t0: 15.9, d: 0.9, out: 17.6, w: 28 },
-    // Scène 5 — raid sur York (flotte partie de Sackets Harbor)
-    { from: [-76.2, 43.88], to: [-79.25, 43.6], bend: 0.18, c: 'blue', t0: 19.4, d: 1.5, out: 22.6, w: 24 },
-    // Scène 6 — campagne contre Montréal (1813)
-    { from: [-76.05, 44.0], to: [-75.25, 44.86], bend: -0.12, c: 'blue', t0: 24.4, d: 1.3, out: 27.8, w: 24, stop: true },
-    { from: [-73.55, 44.55], to: [-73.9, 45.17], bend: 0.3, c: 'blue', t0: 24.6, d: 1.3, out: 27.8, w: 24, stop: true },
-    { from: [-76.35, 44.35], to: [-75.2, 44.97], bend: 0.18, c: 'red', t0: 25.2, d: 0.75, out: 27.8, w: 26 },
-    { from: [-73.62, 45.45], to: [-73.88, 45.3], bend: 0.35, c: 'red', t0: 25.25, d: 0.7, out: 27.8, w: 26 },
-    // Scène 7 — Chesapeake → Washington (1814)
-    { from: [-75.2, 36.9], to: [-76.95, 38.84], bend: -0.22, c: 'red', t0: 29.6, d: 1.6, out: 33.6, w: 30 },
+    // Le plan américain (1812)
+    { from: [-85.6, 40.5], to: [-81.5, 43.1], bend: 0.2, c: 'blue', t0: 10.3, d: 1.1, out: 11.9, w: 30 },
+    { from: [-77.4, 41.9], to: [-80.1, 43.45], bend: -0.25, c: 'blue', t0: 10.7, d: 1.1, out: 11.9, w: 30 },
+    { from: [-75.6, 42.6], to: [-76.75, 44.75], bend: -0.2, c: 'blue', t0: 11.0, d: 1.0, out: 11.9, w: 30 },
+    { from: [-74.1, 42.2], to: [-73.55, 45.75], bend: 0.12, c: 'blue', t0: 11.2, d: 0.9, out: 11.9, w: 30 },
+    // Détroit : Hull entre au Haut-Canada, puis Brock & Tecumseh contre-attaquent
+    { from: [-83.25, 42.25], to: [-82.65, 42.27], bend: 0.35, c: 'blue', t0: 15.9, d: 0.9, out: 17.3, w: 24, retract: [17.0, 0.55] },
+    { from: [-82.85, 41.98], to: [-83.07, 42.32], bend: 0.3, c: 'red', t0: 16.9, d: 1.0, out: 20.7, w: 28 },
+    // Queenston Heights
+    { from: [-78.82, 43.08], to: [-79.03, 43.158], bend: -0.25, c: 'blue', t0: 22.2, d: 0.9, out: 24.4, w: 26, retract: [23.7, 0.5] },
+    { from: [-79.13, 43.27], to: [-79.065, 43.168], bend: 0.35, c: 'red', t0: 22.9, d: 0.9, out: 24.6, w: 28 },
+    // Raid sur York
+    { from: [-76.2, 43.88], to: [-79.25, 43.6], bend: 0.18, c: 'blue', t0: 28.4, d: 1.6, out: 32.6, w: 18 },
+    // Campagne contre Montréal
+    { from: [-76.05, 44.0], to: [-75.25, 44.86], bend: -0.12, c: 'blue', t0: 34.4, d: 1.3, out: 38.8, w: 24, stop: true },
+    { from: [-73.55, 44.55], to: [-73.9, 45.17], bend: 0.3, c: 'blue', t0: 34.6, d: 1.3, out: 38.8, w: 24, stop: true },
+    { from: [-76.35, 44.35], to: [-75.2, 44.97], bend: 0.18, c: 'red', t0: 35.2, d: 0.75, out: 38.8, w: 26 },
+    { from: [-73.62, 45.45], to: [-73.88, 45.3], bend: 0.35, c: 'red', t0: 35.25, d: 0.7, out: 38.8, w: 26 },
+    // Chesapeake -> Washington
+    { from: [-75.2, 36.9], to: [-76.95, 38.84], bend: -0.22, c: 'red', t0: 40.6, d: 1.6, out: 44.6, w: 26 },
+    // La Nouvelle-Orléans : l'attaque britannique repoussée
+    { from: [-89.2, 29.2], to: [-89.98, 29.9], bend: 0.25, c: 'red', t0: 61.5, d: 0.9, out: 64.3, w: 28, retract: [62.8, 0.55] },
   ];
 
   function quad(p0, c, p1, s) {
@@ -357,14 +367,15 @@
   /* Icônes : batailles (épées croisées), flammes, onde de choc          */
   /* ------------------------------------------------------------------ */
   const ICONS = [
-    { type: 'battle', ll: [-83.05, 42.33], t0: 11.85, out: 13.8, r: 44 },                     // Détroit
-    { type: 'ring', ll: [-83.05, 42.33], t0: 11.9, out: 13.8, color: '#ff4a3a' },
-    { type: 'battle', ll: [-79.05, 43.16], t0: 16.75, out: 17.8, r: 44, label: 'Queenston Heights', ldx: -60, ldy: 82 },
-    { type: 'fire', ll: [-79.38, 43.65], t0: 20.6, out: 22.8, r: 46 },                        // York
-    { type: 'battle', ll: [-75.15, 44.91], t0: 25.95, out: 27.8, r: 40, label: "Crysler's Farm", ldy: -70 },
-    { type: 'battle', ll: [-73.93, 45.23], t0: 25.95, out: 27.8, r: 40, label: 'Châteauguay', ldx: -40, ldy: 72 },
-    { type: 'fire', ll: [-77.04, 38.90], t0: 31.2, out: 34.2, r: 80 },                        // Washington
-    { type: 'ring', ll: [-77.04, 38.90], t0: 31.2, out: 33.6, color: '#ffae3a' },
+    { type: 'battle', ll: [-83.05, 42.33], t0: 17.85, out: 20.8, r: 44 },                     // Détroit
+    { type: 'ring', ll: [-83.05, 42.33], t0: 17.9, out: 20.8, color: '#ff4a3a' },
+    { type: 'battle', ll: [-79.05, 43.16], t0: 23.75, out: 26.8, r: 44, label: 'Queenston Heights', ldx: -60, ldy: 82 },
+    { type: 'fire', ll: [-79.38, 43.65], t0: 30.0, out: 32.8, r: 46 },                        // York
+    { type: 'battle', ll: [-75.15, 44.91], t0: 35.95, out: 38.8, r: 40, label: "Crysler's Farm", ldy: -70 },
+    { type: 'battle', ll: [-73.93, 45.23], t0: 35.95, out: 38.8, r: 40, label: 'Châteauguay', ldx: -40, ldy: 72 },
+    { type: 'fire', ll: [-77.04, 38.90], t0: 42.2, out: 48.8, r: 80, die: [46.3, 47.6] },     // Washington
+    { type: 'ring', ll: [-77.04, 38.90], t0: 42.2, out: 44.6, color: '#ffae3a' },
+    { type: 'battle', ll: [-89.98, 29.9], t0: 62.25, out: 64.3, r: 44 },                      // La Nouvelle-Orléans
   ];
 
   function drawSwords(ctx, r) {
@@ -528,10 +539,16 @@
           ctx.save(); ctx.scale(1 / Math.max(s, 0.01), 1 / Math.max(s, 0.01));
           drawSmoke(ctx, t, I);
           ctx.restore();
-          drawFlame(ctx, I.r, t);
-          ctx.save(); ctx.scale(1 / Math.max(s, 0.01), 1 / Math.max(s, 0.01));
-          drawEmbers(ctx, t, I);
-          ctx.restore();
+          const life = I.die ? 1 - easeInOut(norm(t, I.die[0], I.die[1])) : 1;
+          if (life > 0.01) {
+            ctx.save(); ctx.scale(life, life);
+            drawFlame(ctx, I.r, t);
+            ctx.restore();
+            ctx.save(); ctx.scale(1 / Math.max(s, 0.01), 1 / Math.max(s, 0.01));
+            ctx.globalAlpha *= life;
+            drawEmbers(ctx, t, I);
+            ctx.restore();
+          }
         }
         if (I.label) {
           ctx.shadowColor = 'transparent';
@@ -549,18 +566,31 @@
   /* Gros textes                                                         */
   /* ------------------------------------------------------------------ */
   const TEXTS = [
-    { t0: 0.25, t1: 2.25, text: '1812', size: 300 },
-    { t0: 2.3, t1: 4.75, text: 'LES ÉTATS-UNIS PENSAIENT QUE CE SERAIT *FACILE...*' },
-    { t0: 5.3, t1: 8.85, text: 'LE PLAN : PRENDRE LE *CANADA*' },
-    { t0: 10.4, t1: 13.85, text: 'AOÛT 1812 : *DÉTROIT* TOMBE', sub: 'Isaac Brock et Tecumseh' },
-    { t0: 15.0, t1: 17.85, text: 'OCTOBRE 1812 : *QUEENSTON HEIGHTS*', sub: 'Les Américains sont repoussés' },
-    { t0: 19.5, t1: 22.85, text: '1813 : LES AMÉRICAINS BRÛLENT *YORK*', sub: "(Toronto aujourd'hui)" },
-    { t0: 25.0, t1: 27.85, text: '*MONTRÉAL* EST SAUVÉE', sub: 'Châteauguay et Crysler’s Farm, 1813' },
-    { t0: 30.4, t1: 33.85, text: '1814 : LES BRITANNIQUES BRÛLENT *WASHINGTON*', sub: 'Même la Maison-Blanche' },
-    { t0: 34.4, t1: 37.0, text: 'TRAITÉ DE *GAND* – DÉCEMBRE 1814' },
-    { t0: 37.15, t1: 40.2, text: 'RÉSULTAT : *AUCUNE* FRONTIÈRE NE CHANGE' },
-    { t0: 40.7, t1: 46, text: 'LE CANADA EST RESTÉ LE *CANADA*', flag: true },
+    { t0: 0.2, t1: 3.05, text: 'ET SI LE CANADA ÉTAIT DEVENU *AMÉRICAIN* ?' },
+    { t0: 3.3, t1: 5.25, text: '1812', size: 300 },
+    { t0: 5.4, t1: 9.05, text: 'LES ÉTATS-UNIS PENSAIENT QUE CE SERAIT *FACILE...*' },
+    { t0: 9.3, t1: 11.85, text: 'LE PLAN : PRENDRE LE *CANADA*' },
+    { t0: 16.4, t1: 19.1, text: 'AOÛT 1812 : *DÉTROIT* TOMBE', sub: 'Isaac Brock et Tecumseh' },
+    { t0: 19.2, t1: 21.2, text: '{n} AMÉRICAINS SE *RENDENT*', count: [0, 2500, 1.1] },
+    { t0: 22.0, t1: 24.4, text: 'OCTOBRE 1812 : *QUEENSTON HEIGHTS*', sub: 'Les Américains sont repoussés' },
+    { t0: 24.5, t1: 26.9, text: 'MAIS LE GÉNÉRAL *BROCK* Y LAISSE LA VIE' },
+    { t0: 28.4, t1: 32.9, text: '1813 : LES AMÉRICAINS BRÛLENT *YORK*', sub: "(Toronto aujourd'hui)" },
+    { t0: 35.0, t1: 38.9, text: '*MONTRÉAL* EST SAUVÉE', sub: 'Châteauguay et Crysler’s Farm, 1813' },
+    { t0: 42.0, t1: 44.9, text: '1814 : LES BRITANNIQUES BRÛLENT *WASHINGTON*', sub: 'Même la Maison-Blanche' },
+    { t0: 45.1, t1: 48.9, text: 'LE LENDEMAIN, UNE *TORNADE* ÉTEINT LES FLAMMES', sub: 'Vrai ! 25 août 1814' },
+    { t0: 50.0, t1: 52.0, text: 'BALTIMORE *RÉSISTE*' },
+    { t0: 52.1, t1: 54.2, text: 'NAISSANCE DE *L’HYMNE AMÉRICAIN*', sub: '« The Star-Spangled Banner »' },
+    { t0: 54.4, t1: 57.0, text: 'TRAITÉ DE *GAND* – DÉCEMBRE 1814' },
+    { t0: 57.1, t1: 60.0, text: 'RÉSULTAT : *AUCUNE* FRONTIÈRE NE CHANGE' },
+    { t0: 60.2, t1: 64.3, text: 'BONUS : UNE BATAILLE *APRÈS* LA PAIX !', sub: 'La Nouvelle-Orléans, janvier 1815' },
+    { t0: 64.6, t1: 71, text: 'LE CANADA EST RESTÉ LE *CANADA*', flag: true },
   ];
+  const fmt = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0');
+  function countVal(T, t) {
+    if (!T.count) return null;
+    const [a, b, d] = T.count;
+    return fmt(lerp(a, b, easeOut(norm(t, T.t0 + 0.1, T.t0 + 0.1 + d))));
+  }
   const FONT_BIG = '"Bebas Neue", Impact, "Arial Black", sans-serif';
   const layoutCache = new Map();
 
@@ -600,7 +630,7 @@
 
   function layout(ctx, T) {
     if (layoutCache.has(T.text)) return layoutCache.get(T.text);
-    const words = parse(T.text);
+    const words = parse(T.count ? T.text.replace('{n}', fmt(T.count[1])) : T.text);
     const plain = words.map((x) => x.w).join(' ');
     let res;
     for (let size = T.size || 158; size >= 70; size -= 4) {
@@ -667,7 +697,9 @@
           ctx.translate(W0.cx, y);
           ctx.scale(sc, sc);
           ctx.rotate((1 - Math.min(1, e)) * (W0.i % 2 ? 0.12 : -0.12));
-          drawStrokedText(ctx, W0.w, 0, 0, L.size, W0.hl ? '#FFD23F' : '#ffffff', Math.max(10, L.size * 0.13));
+          const cv = countVal(T, t);
+          const word = cv !== null && /\d/.test(W0.w) ? cv : W0.w;
+          drawStrokedText(ctx, word, 0, 0, L.size, W0.hl ? '#FFD23F' : '#ffffff', Math.max(10, L.size * 0.13));
           ctx.restore();
         }
         y += lh;
@@ -716,14 +748,14 @@
   /* Frise chronologique (en haut)                                       */
   /* ------------------------------------------------------------------ */
   const STOPS = [
-    { t: 0.0, label: '1812' },
-    { t: 18.3, label: '1813' },
-    { t: 28.3, label: '1814' },
-    { t: 34.3, label: 'PAIX' },
+    { t: 3.3, label: '1812' },
+    { t: 27.6, label: '1813' },
+    { t: 39.6, label: '1814' },
+    { t: 60.4, label: '1815' },
   ];
   const TL = { x0: 150, x1: 780, y: 290 };
   function drawTimeline(ctx, t) {
-    const a = clamp((t - 1.3) / 0.5);
+    const a = clamp((t - 4.4) / 0.5);
     if (a <= 0) return;
     const n = STOPS.length - 1;
     const xs = STOPS.map((_, i) => TL.x0 + (i * (TL.x1 - TL.x0)) / n);
@@ -768,7 +800,7 @@
   /* Légende (en haut à gauche)                                          */
   /* ------------------------------------------------------------------ */
   function drawLegend(ctx, t) {
-    const a = clamp((t - 0.5) / 0.6);
+    const a = clamp((t - 4.4) / 0.6);
     if (a <= 0) return;
     ctx.save();
     ctx.globalAlpha = a * 0.95;
@@ -793,6 +825,498 @@
   /* ------------------------------------------------------------------ */
   const canvas = document.getElementById('c');
   const ctx = canvas.getContext('2d', { willReadFrequently: true }); // rendu CPU : beaucoup plus rapide en mode "headless"
+
+  /* ================================================================== */
+  /* EFFETS SPÉCIAUX                                                     */
+  /* ================================================================== */
+
+  /* ---------- Drapeaux (dessinés, puis flottant au vent) ------------- */
+  function starPath(g, cx, cy, r) {
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const rr = i % 2 ? r * 0.42 : r, an = -Math.PI / 2 + (i * Math.PI) / 5;
+      g.lineTo(cx + Math.cos(an) * rr, cy + Math.sin(an) * rr);
+    }
+    g.closePath();
+  }
+  function makeUSFlag() {           // drapeau de 1812 : 15 étoiles, 15 bandes
+    const w = 380, h = 200, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    for (let i = 0; i < 15; i++) { g.fillStyle = i % 2 ? '#f4efe6' : '#b22234'; g.fillRect(0, (i * h) / 15, w, h / 15 + 1); }
+    const cw = w * 0.42, ch = (h * 8) / 15;
+    g.fillStyle = '#2b3a78'; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = '#f4efe6';
+    for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) {
+      const x = cw * ((k + (r % 2 ? 0.75 : 0.25) + 0.25) / 3.5), y = ch * ((r + 0.6) / 5.4);
+      starPath(g, x + 8, y, 9); g.fill();
+    }
+    return c;
+  }
+  function makeUKFlag() {           // Union Jack (version 1801)
+    const w = 400, h = 200, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    g.fillStyle = '#012169'; g.fillRect(0, 0, w, h);
+    g.lineCap = 'butt';
+    g.strokeStyle = '#fff'; g.lineWidth = 40;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(w, h); g.moveTo(w, 0); g.lineTo(0, h); g.stroke();
+    g.strokeStyle = '#C8102E'; g.lineWidth = 13;
+    g.beginPath(); g.moveTo(0, -7); g.lineTo(w / 2, h / 2 - 7); g.moveTo(w, h + 7); g.lineTo(w / 2, h / 2 + 7);
+    g.moveTo(w + 7, 0); g.lineTo(w / 2 + 7, h / 2); g.moveTo(-7, h); g.lineTo(w / 2 - 7, h / 2); g.stroke();
+    g.fillStyle = '#fff'; g.fillRect(w / 2 - 33, 0, 66, h); g.fillRect(0, h / 2 - 33, w, 66);
+    g.fillStyle = '#C8102E'; g.fillRect(w / 2 - 20, 0, 40, h); g.fillRect(0, h / 2 - 20, w, 40);
+    return c;
+  }
+  let FLAG_US = null, FLAG_UK = null;
+  // Dessine un drapeau qui ondule (x,y = coin haut-gauche)
+  function drawWavingFlag(ctx, img, x, y, w, h, t, amp = 0.07, pole = false) {
+    const N = 36, sw = img.width / N, dw = w / N;
+    ctx.save();
+    if (pole) {
+      ctx.fillStyle = '#3a2a1a'; ctx.fillRect(x - 6, y - 10, 6, h * 2.2);
+      ctx.beginPath(); ctx.arc(x - 3, y - 12, 6, 0, Math.PI * 2); ctx.fillStyle = '#d8b25a'; ctx.fill();
+    }
+    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
+    for (let i = 0; i < N; i++) {
+      const u = i / N;
+      const ph = u * Math.PI * 2.4 - t * 7;
+      const off = Math.sin(ph) * amp * h * (0.25 + u);
+      ctx.drawImage(img, i * sw, 0, sw + 1, img.height, x + i * dw, y + off, dw + 1, h);
+    }
+    ctx.shadowColor = 'transparent';
+    // ombrage des plis
+    for (let i = 0; i < N; i++) {
+      const u = i / N, ph = u * Math.PI * 2.4 - t * 7;
+      const off = Math.sin(ph) * amp * h * (0.25 + u);
+      const sh = Math.cos(ph);
+      ctx.fillStyle = sh > 0 ? `rgba(255,255,255,${0.12 * sh})` : `rgba(0,0,0,${-0.22 * sh})`;
+      ctx.fillRect(x + i * dw, y + off, dw + 1, h);
+    }
+    ctx.restore();
+  }
+
+  /* ---------- Globe d'introduction (projection qui se "déplie") ------ */
+  const RAD = Math.PI / 180;
+  let MORPH = 0;
+  const rawO = d3.geoOrthographicRaw, rawC = d3.geoConicConformalRaw(38 * RAD, 48 * RAD);
+  const projM = d3.geoProjection((x, y) => {
+    const a2 = rawO(x, y), b2 = rawC(x, y);
+    return [a2[0] + (b2[0] - a2[0]) * MORPH, a2[1] + (b2[1] - a2[1]) * MORPH];
+  }).clipAngle(89.9);
+  const pathM = d3.geoPath(projM);
+  const GLOBE_END = 4.6;
+  const world = G.world;
+  const worldUS = { type: 'FeatureCollection', features: world.features.filter((f) => f.properties.ADM0_A3 === 'USA') };
+  const worldCA = { type: 'FeatureCollection', features: world.features.filter((f) => f.properties.ADM0_A3 === 'CAN') };
+  const worldOther = { type: 'FeatureCollection', features: world.features.filter((f) => !['USA', 'CAN'].includes(f.properties.ADM0_A3)) };
+  const grat10 = d3.geoGraticule10();
+  let STARS = null;
+  function makeStars() {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), rnd = mulberry32(7);
+    const bgG = g.createRadialGradient(W / 2, H * 0.5, 50, W / 2, H * 0.5, H * 0.8);
+    bgG.addColorStop(0, '#16213a'); bgG.addColorStop(1, '#03050b');
+    g.fillStyle = bgG; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 420; i++) {
+      const r = rnd() < 0.08 ? 2.2 : 0.6 + rnd() * 1.1;
+      g.fillStyle = `rgba(255,${235 + rnd() * 20},${210 + rnd() * 45},${0.3 + rnd() * 0.7})`;
+      g.beginPath(); g.arc(rnd() * W, rnd() * H, r, 0, Math.PI * 2); g.fill();
+    }
+    return c;
+  }
+  // Prépare la projection du globe pour le temps t (< GLOBE_END)
+  function setupGlobe(t) {
+    applyCamera(GLOBE_END);                       // cible : la vue large de la carte
+    const Sk = proj.scale(), Tk = proj.translate();
+    const spin = easeInOut(norm(t, 0, 3.2));
+    MORPH = easeInOut(norm(t, 3.0, GLOBE_END));
+    const lam = lerp(20, 75, spin);               // le globe tourne de l'Europe vers l'Amérique
+    const phi = lerp(-38, 0, MORPH);
+    const R0 = lerp(400, 470, easeOut(norm(t, 0, 3.0)));
+    const sc = Math.exp(lerp(Math.log(R0), Math.log(Sk), easeInOut(MORPH)));
+    const tx = lerp(FOCUS.x, Tk[0], MORPH), ty = lerp(1000, Tk[1], MORPH);
+    projM.rotate([lam, phi]).scale(sc).translate([tx, ty]).clipExtent([[-100, -100], [W + 100, H + 100]]);
+    K = sc / S0;
+  }
+  function drawGlobeLayers(ctx, t) {
+    const sp = 1 - MORPH;
+    // espace + étoiles
+    ctx.globalAlpha = 1; ctx.drawImage(STARS, 0, 0);
+    // atmosphère
+    if (sp > 0) {
+      const c0 = projM.translate(), r0 = projM.scale();
+      const at = ctx.createRadialGradient(c0[0], c0[1], r0 * 0.95, c0[0], c0[1], r0 * 1.18);
+      at.addColorStop(0, `rgba(120,180,255,${0.55 * sp})`); at.addColorStop(1, 'rgba(120,180,255,0)');
+      ctx.fillStyle = at; ctx.beginPath(); ctx.arc(c0[0], c0[1], r0 * 1.2, 0, Math.PI * 2); ctx.fill();
+    }
+    pathM.context(ctx);
+    ctx.beginPath(); pathM({ type: 'Sphere' }); ctx.fillStyle = COL.water; ctx.fill();
+    ctx.beginPath(); pathM(grat10); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(40,60,80,0.25)'; ctx.stroke();
+    ctx.beginPath(); pathM(worldOther); ctx.fillStyle = COL.other; ctx.fill();
+    ctx.beginPath(); pathM(worldUS); ctx.fillStyle = COL.usa; ctx.fill();
+    ctx.beginPath(); pathM(worldCA); ctx.fillStyle = COL.canada; ctx.fill();
+    ctx.beginPath(); pathM(world); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(20,16,20,0.6)'; ctx.stroke();
+    // ombre du globe (côté nuit)
+    if (sp > 0) {
+      const c0 = projM.translate(), r0 = projM.scale();
+      const sh = ctx.createRadialGradient(c0[0] - r0 * 0.35, c0[1] - r0 * 0.35, r0 * 0.2, c0[0], c0[1], r0 * 1.05);
+      sh.addColorStop(0, 'rgba(255,255,255,0.10)'); sh.addColorStop(0.6, 'rgba(0,0,0,0)'); sh.addColorStop(1, `rgba(0,0,10,${0.55 * sp})`);
+      ctx.save(); ctx.beginPath(); pathM({ type: 'Sphere' }); ctx.clip();
+      ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H); ctx.restore();
+    }
+  }
+
+  /* ---------- Navires ------------------------------------------------- */
+  const SHIPS = [
+    { from: [-76.15, 43.9], to: [-79.3, 43.6], bend: 0.18, t0: 28.2, d: 1.9, out: 32.6, flag: 'us', n: 3, size: 30 },   // flotte américaine vers York
+    { from: [-75.6, 37.0], to: [-76.5, 38.35], bend: -0.25, t0: 40.0, d: 2.2, out: 44.6, flag: 'uk', n: 3, size: 26 },  // flotte britannique (Chesapeake)
+    { from: [-76.25, 39.04], to: [-76.38, 39.11], bend: 0.0, t0: 50.0, d: 0.9, out: 54.2, flag: 'uk', n: 3, size: 30, spread: 0.06 }, // Baltimore
+  ];
+  function drawShip(ctx, x, y, s, dir, flag, t, seed) {
+    ctx.save();
+    ctx.translate(x, y + Math.sin(t * 3 + seed) * 2);
+    ctx.rotate(Math.sin(t * 2.3 + seed) * 0.06);
+    ctx.scale(dir, 1);
+    // sillage
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2.5;
+    for (let j = 1; j <= 3; j++) {
+      ctx.globalAlpha = 0.5 / j;
+      ctx.beginPath(); ctx.moveTo(-s * (1 + j * 0.7), s * 0.18 + j * 3); ctx.lineTo(-s * 0.9, s * 0.18); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+    // coque
+    ctx.fillStyle = '#3b2516';
+    ctx.beginPath(); ctx.moveTo(-s, -s * 0.05); ctx.lineTo(s * 1.1, -s * 0.12);
+    ctx.quadraticCurveTo(s * 0.8, s * 0.35, s * 0.4, s * 0.35); ctx.lineTo(-s * 0.7, s * 0.35);
+    ctx.quadraticCurveTo(-s * 0.95, s * 0.25, -s, -s * 0.05); ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = '#d9b26a'; ctx.fillRect(-s * 0.85, s * 0.05, s * 1.7, s * 0.07);
+    // mâts et voiles
+    for (const [mx, mh] of [[-s * 0.35, 1.25], [s * 0.35, 1.45]]) {
+      ctx.fillStyle = '#2a1b10'; ctx.fillRect(mx - 1.5, -s * mh, 3, s * mh);
+      for (const [yy, ww] of [[-s * mh * 0.92, 0.42], [-s * mh * 0.55, 0.55]]) {
+        ctx.fillStyle = '#efe4c8';
+        ctx.beginPath();
+        ctx.moveTo(mx - s * ww * 0.5, yy); ctx.lineTo(mx + s * ww * 0.5, yy);
+        ctx.quadraticCurveTo(mx + s * ww * 0.62, yy + s * 0.2, mx + s * ww * 0.5, yy + s * 0.34);
+        ctx.lineTo(mx - s * ww * 0.5, yy + s * 0.34);
+        ctx.quadraticCurveTo(mx - s * ww * 0.38, yy + s * 0.2, mx - s * ww * 0.5, yy);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(80,60,40,0.5)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+    }
+    // pavillon
+    const fx = s * 0.35, fy = -s * 1.45;
+    if (flag === 'uk') { ctx.fillStyle = '#C8102E'; ctx.fillRect(fx, fy, s * 0.45, s * 0.26); ctx.fillStyle = '#012169'; ctx.fillRect(fx, fy, s * 0.2, s * 0.12); }
+    else { for (let i = 0; i < 5; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#b22234'; ctx.fillRect(fx, fy + (i * s * 0.26) / 5, s * 0.45, s * 0.26 / 5 + 0.5); } ctx.fillStyle = '#2b3a78'; ctx.fillRect(fx, fy, s * 0.18, s * 0.14); }
+    ctx.restore();
+  }
+  function drawShips(ctx, t) {
+    SHIPS.forEach((S, si) => {
+      const alpha = Math.min(clamp((t - S.t0) / 0.3), 1 - clamp((t - S.out) / 0.4));
+      if (alpha <= 0) return;
+      const p0 = P(S.from), p1 = P(S.to);
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+      const c = [(p0[0] + p1[0]) / 2 - dy * S.bend, (p0[1] + p1[1]) / 2 + dx * S.bend];
+      ctx.save(); ctx.globalAlpha = alpha;
+      for (let j = S.n - 1; j >= 0; j--) {
+        const pr = easeInOut(clamp(norm(t, S.t0 + j * 0.25, S.t0 + j * 0.25 + S.d)));
+        const along = clamp(pr - j * (S.spread ?? 0.1), 0, 1);
+        const q = quad(p0, c, p1, along);
+        const side = (j - (S.n - 1) / 2) * S.size * 1.1;
+        const nl = Math.hypot(dx, dy) || 1;
+        drawShip(ctx, q[0] - (dy / nl) * side, q[1] + (dx / nl) * side, S.size, dx >= 0 ? 1 : -1, S.flag, t, si * 3 + j);
+      }
+      ctx.restore();
+    });
+  }
+
+  /* ---------- Fusées et bombes de Baltimore ------------------------- */
+  const FORT = [-76.58, 39.263];
+  const ROCKETS = Array.from({ length: 10 }, (_, i) => ({ t: 50.6 + i * 0.36, seed: i }));
+  function drawRockets(ctx, t) {
+    const pf = P(FORT);
+    for (const R of ROCKETS) {
+      const age = t - R.t;
+      if (age < 0 || age > 1.6) continue;
+      const rnd = mulberry32(R.seed * 91 + 5);
+      const sh = SHIPS[2], ps = P(sh.to);
+      const x0 = ps[0] + (rnd() - 0.5) * 60, y0 = ps[1] - 10;
+      const x1 = pf[0] + (rnd() - 0.5) * 120, y1 = pf[1] - 70 - rnd() * 130;
+      const fl = 0.85;
+      const arc = (u) => [lerp(x0, x1, u), lerp(y0, y1, u) - Math.sin(u * Math.PI) * 160];
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      if (age < fl) {
+        const u = age / fl;
+        for (let k = 0; k < 14; k++) {
+          const uu = Math.max(0, u - k * 0.02), q = arc(uu);
+          ctx.fillStyle = `rgba(255,${120 + k * 8},60,${(1 - k / 14) * 0.8})`;
+          ctx.beginPath(); ctx.arc(q[0], q[1], 6 - k * 0.35, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        const e = (age - fl) / (1.6 - fl);
+        const q = arc(1);
+        const gl = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], 90 * (0.3 + e));
+        gl.addColorStop(0, `rgba(255,230,160,${0.9 * (1 - e)})`); gl.addColorStop(1, 'rgba(255,120,40,0)');
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(q[0], q[1], 90 * (0.3 + e), 0, Math.PI * 2); ctx.fill();
+        for (let k = 0; k < 16; k++) {
+          const an = (k / 16) * Math.PI * 2 + R.seed, d = 20 + e * 90;
+          ctx.fillStyle = `rgba(255,${170 + (k % 3) * 30},90,${1 - e})`;
+          ctx.beginPath(); ctx.arc(q[0] + Math.cos(an) * d, q[1] + Math.sin(an) * d + e * e * 40, 3.5 * (1 - e) + 1, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+    // le drapeau du fort flotte toujours
+    const a = Math.min(clamp((t - 50.3) / 0.4), 1 - clamp((t - 54.2) / 0.4));
+    if (a > 0 && FLAG_US) {
+      ctx.save(); ctx.globalAlpha = a;
+      const sc = easeBack(clamp((t - 50.3) / 0.4), 2);
+      drawWavingFlag(ctx, FLAG_US, pf[0] + 6, pf[1] - 130 * sc, 130 * sc, 68 * sc, t, 0.08, true);
+      ctx.restore();
+    }
+  }
+
+  /* ---------- Orage, pluie, éclairs et tornade ----------------------- */
+  const STORM = [45.0, 49.0];
+  const BOLTS = [45.35, 46.55, 47.85, 48.5];
+  function stormAmount(t) { return windowAlpha(t, STORM[0], STORM[1], 0.6, 0.8); }
+  function drawStorm(ctx, t) {
+    const a = stormAmount(t);
+    if (a <= 0) return;
+    // assombrissement
+    ctx.save();
+    ctx.fillStyle = `rgba(8,12,26,${0.5 * a})`; ctx.fillRect(0, 0, W, H);
+    // tornade (entonnoir qui tourne)
+    const pw = P([lerp(-77.3, -76.75, norm(t, 45.0, 49.0)), lerp(38.7, 38.82, norm(t, 45.0, 49.0))]);
+    const fa = a * windowAlpha(t, 45.6, 48.6, 0.6, 0.5);
+    if (fa > 0) {
+      for (let j = 0; j < 22; j++) {
+        const h = j * 17, rx = 12 + j * j * 0.38, wob = Math.sin(t * 7 + j * 0.55) * (4 + j * 2);
+        ctx.fillStyle = `rgba(${150 + j * 3},${150 + j * 3},${158 + j * 3},${0.45 * fa})`;
+        ctx.beginPath(); ctx.ellipse(pw[0] + wob, pw[1] - h, rx, rx * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = `rgba(210,215,225,${0.35 * fa})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(pw[0] + wob, pw[1] - h, rx, rx * 0.28, 0, t * 4 + j, t * 4 + j + 2.2); ctx.stroke();
+      }
+      // poussière au sol
+      const dg = ctx.createRadialGradient(pw[0], pw[1], 0, pw[0], pw[1], 90);
+      dg.addColorStop(0, `rgba(150,140,120,${0.45 * fa})`); dg.addColorStop(1, 'rgba(150,140,120,0)');
+      ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(pw[0], pw[1], 90, 0, Math.PI * 2); ctx.fill();
+    }
+    // pluie
+    ctx.strokeStyle = `rgba(190,210,240,${0.45 * a})`; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < 260; i++) {
+      const r = mulberry32(i * 13 + 1);
+      const sp = 1700 + r() * 900;
+      const x = ((r() * (W + 300) + t * 260) % (W + 300)) - 150;
+      const y = ((r() * (H + 200) + t * sp) % (H + 200)) - 100;
+      ctx.moveTo(x, y); ctx.lineTo(x - 10, y - 46);
+    }
+    ctx.stroke();
+    // éclairs
+    for (const bt of BOLTS) {
+      const dt = t - bt;
+      if (dt < 0 || dt > 0.3) continue;
+      const r = mulberry32(Math.round(bt * 100));
+      const fl = Math.exp(-dt * 14);
+      ctx.fillStyle = `rgba(220,230,255,${0.5 * fl})`; ctx.fillRect(0, 0, W, H);
+      let x = 120 + r() * 700, y = 0;
+      const ty = 500 + r() * 500;
+      ctx.strokeStyle = `rgba(255,255,255,${fl})`; ctx.lineWidth = 5; ctx.shadowColor = '#bcd4ff'; ctx.shadowBlur = 30;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      while (y < ty) { x += (r() - 0.5) * 90; y += 30 + r() * 50; ctx.lineTo(x, y); }
+      ctx.stroke(); ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+
+  /* ---------- Carte "VS" : population ------------------------------- */
+  const VS = { t0: 12.0, t1: 15.0 };
+  function drawVS(ctx, t) {
+    if (t < VS.t0 || t > VS.t1 + 0.35) return;
+    const ein = norm(t, VS.t0, VS.t0 + 0.4), eout = norm(t, VS.t1, VS.t1 + 0.3);
+    const sc = (ein < 1 ? lerp(0.5, 1, easeBack(ein, 1.8)) : 1) * (1 - 0.1 * eout);
+    ctx.save();
+    ctx.globalAlpha = clamp(ein * 3) * (1 - eout);
+    ctx.translate(TEXT_X, 700); ctx.scale(sc, sc);
+    ctx.fillStyle = 'rgba(12,10,8,0.82)';
+    ctx.beginPath(); ctx.roundRect(-420, -330, 840, 660, 30); ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,210,63,0.8)'; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `66px ${FONT_BIG}`; ctx.letterSpacing = '3px';
+    drawStrokedText(ctx, 'POPULATION VERS 1812', 0, -265, 66, '#FFD23F', 8);
+    ctx.letterSpacing = '0px';
+    drawWavingFlag(ctx, FLAG_US, -385, -185, 300, 158, t, 0.06);
+    drawWavingFlag(ctx, FLAG_UK, 85, -185, 300, 150, t + 0.7, 0.06);
+    const pulse = 1 + 0.08 * Math.sin(t * 10);
+    ctx.save(); ctx.translate(0, -105); ctx.scale(pulse, pulse); ctx.rotate(-0.08);
+    ctx.font = `130px ${FONT_BIG}`;
+    drawStrokedText(ctx, 'VS', 0, 0, 130, '#FFD23F', 14);
+    ctx.restore();
+    const ec = easeOut(norm(t, VS.t0 + 0.4, VS.t0 + 1.4));
+    ctx.font = `92px ${FONT_BIG}`;
+    drawStrokedText(ctx, '≈ ' + fmt(7200000 * ec), -235, 60, 92, '#ffffff', 10);
+    drawStrokedText(ctx, '≈ ' + fmt(500000 * ec), 235, 60, 92, '#ffffff', 10);
+    ctx.font = `44px ${FONT_BIG}`; ctx.letterSpacing = '2px';
+    drawStrokedText(ctx, 'ÉTATS-UNIS', -235, 130, 44, '#cfd8e8', 6);
+    drawStrokedText(ctx, 'CANADA BRITANNIQUE', 235, 130, 44, '#f3b4ac', 6);
+    ctx.letterSpacing = '0px';
+    const eb = norm(t, VS.t0 + 1.6, VS.t0 + 1.95);
+    if (eb > 0) {
+      const s2 = eb < 1 ? easeBack(eb, 2.6) : 1;
+      ctx.save(); ctx.translate(0, 240); ctx.scale(s2, s2); ctx.rotate(0.03);
+      ctx.fillStyle = '#b3261e'; ctx.beginPath(); ctx.roundRect(-330, -55, 660, 110, 18); ctx.fill();
+      ctx.font = `84px ${FONT_BIG}`;
+      drawStrokedText(ctx, '14 FOIS PLUS NOMBREUX !', 0, 4, 84, '#ffffff', 8);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /* ---------- Citation sur parchemin (machine à écrire) -------------- */
+  const QUOTE = { t0: 6.4, t1: 9.05, text: '« La conquête du Canada sera une simple question de marche. »', by: '— Thomas Jefferson, août 1812' };
+  function drawQuote(ctx, t) {
+    if (t < QUOTE.t0 || t > QUOTE.t1 + 0.3) return;
+    const ein = norm(t, QUOTE.t0, QUOTE.t0 + 0.35), eout = norm(t, QUOTE.t1, QUOTE.t1 + 0.3);
+    ctx.save();
+    ctx.globalAlpha = clamp(ein * 2) * (1 - eout);
+    ctx.translate(TEXT_X, 1180 + (1 - easeOut(ein)) * 80);
+    ctx.rotate(-0.025);
+    const w = 820, h = 270;
+    ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
+    const pg = ctx.createRadialGradient(0, 0, 60, 0, 0, 470);
+    pg.addColorStop(0, '#efe2c0'); pg.addColorStop(1, '#c8ad78');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, 10); ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(90,60,30,0.6)'; ctx.lineWidth = 3; ctx.strokeRect(-w / 2 + 14, -h / 2 + 14, w - 28, h - 28);
+    const n = Math.floor(norm(t, QUOTE.t0 + 0.3, QUOTE.t0 + 1.5) * QUOTE.text.length);
+    const shown = QUOTE.text.slice(0, n);
+    ctx.font = 'italic 50px "IM Fell English", Georgia, serif';
+    ctx.fillStyle = '#3a2412'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    // retour à la ligne
+    const words = QUOTE.text.split(' '), lines = []; let cur = '';
+    for (const wd of words) { const tt = cur ? cur + ' ' + wd : wd; if (ctx.measureText(tt).width > w - 90 && cur) { lines.push(cur); cur = wd; } else cur = tt; }
+    lines.push(cur);
+    let used = 0;
+    lines.forEach((ln, i) => {
+      const part = shown.slice(used, used + ln.length); used += ln.length + 1;
+      const lw = ctx.measureText(ln).width;
+      ctx.fillText(part, -lw / 2, -h / 2 + 62 + i * 58);
+    });
+    const eb = norm(t, QUOTE.t0 + 1.55, QUOTE.t0 + 1.9);
+    ctx.globalAlpha *= eb;
+    ctx.font = 'italic 36px "IM Fell English", Georgia, serif'; ctx.textAlign = 'right';
+    ctx.fillStyle = '#6b3d1c'; ctx.fillText(QUOTE.by, w / 2 - 40, h / 2 - 42);
+    ctx.restore();
+  }
+
+  /* ---------- Tampons "lieu + date" (machine à écrire) --------------- */
+  const STAMPS = [
+    { t0: 15.6, t1: 21.0, text: 'DÉTROIT · 16 AOÛT 1812' },
+    { t0: 22.2, t1: 26.9, text: 'QUEENSTON · 13 OCTOBRE 1812' },
+    { t0: 28.4, t1: 32.9, text: 'YORK · 27 AVRIL 1813' },
+    { t0: 34.8, t1: 38.9, text: 'PRÈS DE MONTRÉAL · AUTOMNE 1813' },
+    { t0: 41.8, t1: 48.9, text: 'WASHINGTON · 24-25 AOÛT 1814' },
+    { t0: 50.0, t1: 54.2, text: 'FORT MCHENRY · 13-14 SEPT. 1814' },
+    { t0: 54.4, t1: 60.0, text: 'GAND (BELGIQUE ACTUELLE) · 24 DÉC. 1814' },
+    { t0: 60.6, t1: 64.3, text: 'LA NOUVELLE-ORLÉANS · 8 JANVIER 1815' },
+  ];
+  const TYPE_CPS = 30;
+  function drawStamps(ctx, t) {
+    for (const S of STAMPS) {
+      if (t < S.t0 || t > S.t1 + 0.3) continue;
+      const a = Math.min(clamp((t - S.t0) / 0.2), 1 - clamp((t - S.t1) / 0.3));
+      const n = Math.min(S.text.length, Math.floor((t - S.t0 - 0.15) * TYPE_CPS));
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.font = `46px ${FONT_BIG}`; ctx.letterSpacing = '3px';
+      const tw = ctx.measureText(S.text).width;
+      const x = 44, y = 1392, h = 66;
+      ctx.fillStyle = 'rgba(12,10,8,0.75)';
+      ctx.beginPath(); ctx.roundRect(x, y, tw + 100, h, 12); ctx.fill();
+      ctx.fillStyle = '#b3261e'; ctx.beginPath(); ctx.roundRect(x, y, 10, h, [12, 0, 0, 12]); ctx.fill();
+      // épingle
+      ctx.fillStyle = '#ff5a4a';
+      ctx.beginPath(); ctx.arc(x + 40, y + 26, 12, Math.PI, 0); ctx.lineTo(x + 40, y + 52); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#1a0f0c'; ctx.beginPath(); ctx.arc(x + 40, y + 26, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = COL.cream; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      const shown = S.text.slice(0, Math.max(0, n));
+      ctx.fillText(shown, x + 66, y + h / 2 + 3);
+      if (n < S.text.length || Math.floor(t * 3) % 2) {
+        const cw = ctx.measureText(shown).width;
+        ctx.fillRect(x + 70 + cw, y + 14, 4, h - 28);
+      }
+      ctx.letterSpacing = '0px';
+      ctx.restore();
+    }
+  }
+
+  /* ---------- Feuilles d'érable qui tombent (final) ------------------ */
+  const LEAF = (() => {
+    const r = [[0, -1], [0.12, -0.72], [0.27, -0.8], [0.22, -0.42], [0.46, -0.62], [0.5, -0.5], [0.76, -0.56], [0.64, -0.3], [0.78, -0.24], [0.44, 0.04], [0.5, 0.16], [0.07, 0.1], [0.05, 0.5]];
+    return r.concat(r.slice().reverse().map(([x, y]) => [-x, y]));
+  })();
+  function drawLeaves(ctx, t) {
+    if (t < 65.3) return;
+    for (let i = 0; i < 46; i++) {
+      const r = mulberry32(i * 7 + 3);
+      const start = 65.3 + r() * 3.2, dur = 3.2 + r() * 2.2;
+      const age = t - start;
+      if (age < 0) continue;
+      const u = age / dur;
+      if (u > 1) continue;
+      const x = r() * W + Math.sin(age * (1.5 + r()) + i) * 60;
+      const y = -60 + u * (H + 120);
+      const s = 18 + r() * 26;
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(age * (r() - 0.5) * 5 + i);
+      ctx.scale(s * Math.cos(age * 2 + i) , s);
+      ctx.beginPath(); LEAF.forEach(([px, py], k) => (k ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath();
+      const cols = ['#d62718', '#b3261e', '#e8452c', '#c0392b'];
+      ctx.fillStyle = cols[i % 4]; ctx.globalAlpha = 0.92 * Math.min(1, (1 - u) * 6);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* ---------- Flou de mouvement + reflets de lumière ----------------- */
+  let BLUR = null;
+  function motionBlur(ctx, t) {
+    if (t < GLOBE_END + 0.05) return;
+    const c1 = camera(t), c2 = camera(t + 1 / FPS);
+    const K1 = W / c1[2], K2 = W / c2[2];
+    const dz = Math.log(K2 / K1);
+    const dx = (c2[0] - c1[0]) * K1, dy = (c2[1] - c1[1]) * K1;
+    const amt = clamp(Math.abs(dz) * 18 + Math.hypot(dx, dy) / 40, 0, 1);
+    if (amt < 0.08) return;
+    const bg = BLUR.getContext('2d');
+    bg.globalCompositeOperation = 'copy'; bg.drawImage(canvas, 0, 0);
+    ctx.save();
+    for (let i = 1; i <= 4; i++) {
+      const s = 1 + Math.sign(dz) * i * 0.018 * amt;
+      ctx.globalAlpha = 0.22 * amt;
+      ctx.setTransform(s, 0, 0, s, FOCUS.x * (1 - s) - dx * i * 0.35, FOCUS.y * (1 - s) - dy * i * 0.35);
+      ctx.drawImage(BLUR, 0, 0);
+    }
+    ctx.restore();
+  }
+  function lightLeak(ctx, t) {
+    for (let i = 1; i < CAM.length; i++) {
+      if (CAM[i].ease !== 'move') continue;
+      const t0 = CAM[i - 1].t, e = norm(t, t0, t0 + 1.1);
+      if (e <= 0 || e >= 1) continue;
+      const a = Math.sin(e * Math.PI) * 0.4;
+      const x = lerp(-200, W + 200, e), y = 300 + (i % 3) * 400;
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
+      const g = ctx.createRadialGradient(x, y, 0, x, y, 700);
+      g.addColorStop(0, `rgba(255,170,90,${a})`); g.addColorStop(0.5, `rgba(255,80,40,${a * 0.4})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
 
   // Chocs : tremblement de caméra + flash (batailles et incendies)
   const IMPACTS = ICONS.filter((I) => I.type === 'battle' || I.type === 'fire')
@@ -828,19 +1352,24 @@
 
   function render(t) {
     t = clamp(t, 0, DURATION);
-    applyCamera(t);
+    const globe = t < GLOBE_END;
+    let path = pathMain;
+    if (globe) { setupGlobe(t); path = pathM; } else applyCamera(t);
+    P = globe ? (ll) => projM(ll) : (ll) => proj(ll);
     path.context(ctx);
     ctx.save();
     ctx.clearRect(0, 0, W, H);
 
-    // 1) Eau
-    ctx.fillStyle = COL.water; ctx.fillRect(0, 0, W, H);
+    // 1) Eau (ou l'espace + le globe pendant l'intro)
+    if (globe) drawGlobeLayers(ctx, t);
+    else { ctx.fillStyle = COL.water; ctx.fillRect(0, 0, W, H); }
     const [shx, shy] = shake(t);
     ctx.save();
     ctx.translate(shx, shy);
+    if (globe) { ctx.save(); ctx.beginPath(); path({ type: 'Sphere' }); ctx.clip(); }
 
     // 2) Graticule discret
-    ctx.beginPath(); path(graticule);
+    ctx.beginPath(); path(globe ? grat10 : graticule);
     ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(40,60,80,0.16)'; ctx.stroke();
 
     // 3) "Lignes d'eau" façon carte ancienne autour des côtes
@@ -855,11 +1384,11 @@
     ctx.beginPath(); path(florida); ctx.fillStyle = COL.other; ctx.fill();  // Floride espagnole en 1812
 
     // Canada (avec lueur à la fin)
-    const glow = clamp((t - 40.3) / 1.2);
+    const glow = clamp((t - 65.0) / 1.2);
     ctx.save();
     ctx.beginPath(); path(canada);
     if (glow > 0) {
-      const pulse = 0.65 + 0.35 * Math.sin((t - 40.3) * 3.2);
+      const pulse = 0.65 + 0.35 * Math.sin((t - 65.0) * 3.2);
       ctx.shadowColor = `rgba(255,70,50,${0.9 * glow})`; ctx.shadowBlur = 40 * glow * pulse + 10;
       const mix = d3.interpolateRgb(COL.canada, '#B3261E')(glow * (0.5 + 0.5 * pulse));
       ctx.fillStyle = mix;
@@ -868,8 +1397,8 @@
     ctx.restore();
 
     // Michigan (territoire) passe aux Britanniques après Détroit, rendu au traité
-    const mi = 1 - clamp((t - 35.2) / 1.6);
-    const spread = easeOut(norm(t, 11.95, 13.1));
+    const mi = 1 - clamp((t - 55.2) / 1.6);
+    const spread = easeOut(norm(t, 17.95, 19.1));
     if (spread > 0 && mi > 0) {
       ctx.save(); ctx.globalAlpha = mi;
       ctx.beginPath(); path(michigan); ctx.clip();
@@ -896,7 +1425,7 @@
     ctx.beginPath(); path(G.caninner); ctx.setLineDash([6, 6]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(246,230,205,0.45)'; ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); path(G.borders); ctx.lineWidth = 1.8; ctx.strokeStyle = COL.border; ctx.stroke();
     // Scène 8 : la frontière brille (retour au statu quo)
-    const bg = windowAlpha(t, 37.3, 39.9, 0.5, 0.8);
+    const bg = windowAlpha(t, 57.3, 60.0, 0.5, 0.8);
     if (bg > 0) {
       ctx.save();
       ctx.beginPath(); path(G.uscan);
@@ -906,6 +1435,7 @@
       ctx.restore();
     }
 
+    if (globe) ctx.restore();
     ctx.restore(); // fin du tremblement (carte)
 
     // 8) Texture papier + teinte sépia
@@ -919,16 +1449,27 @@
     // 9) Étiquettes, flèches, icônes
     ctx.save();
     ctx.translate(shx, shy);
-    drawLabels(ctx, t);
-    for (const A of ARROWS) drawArrow(ctx, A, t);
-    drawIcons(ctx, t);
+    if (!globe) {
+      drawLabels(ctx, t);
+      drawShips(ctx, t);
+      for (const A of ARROWS) drawArrow(ctx, A, t);
+      drawIcons(ctx, t);
+      drawRockets(ctx, t);
+    }
     ctx.restore();
+    drawStorm(ctx, t);
     drawFlash(ctx, t);
+    motionBlur(ctx, t);
+    lightLeak(ctx, t);
 
     // 10) Vignette sombre + légende
     ctx.drawImage(VIGNETTE, 0, 0);
+    drawLeaves(ctx, t);
     drawLegend(ctx, t);
     drawTimeline(ctx, t);
+    drawStamps(ctx, t);
+    drawQuote(ctx, t);
+    drawVS(ctx, t);
 
     // grain de film animé (change à chaque image)
     const fr = Math.floor(Math.round(t * FPS) / 2); // change toutes les 2 images (fichier plus léger)
@@ -954,6 +1495,9 @@
     PAPER = makePaper();
     VIGNETTE = makeVignette();
     GRAIN = makeGrain();
+    STARS = makeStars();
+    FLAG_US = makeUSFlag(); FLAG_UK = makeUKFlag();
+    BLUR = document.createElement('canvas'); BLUR.width = W; BLUR.height = H;
     GRAIN_PAT = ctx.createPattern(GRAIN, 'repeat');
     render(0);
   })();
@@ -961,16 +1505,32 @@
   // Liste des moments clés, utilisée pour fabriquer les effets sonores (son.py)
   function events() {
     const ev = [];
+    ev.push({ type: 'riser', t: 0.0, d: 3.3 });
+    ev.push({ type: 'whoosh', t: 2.9, d: 1.8 });
     for (let i = 1; i < CAM.length; i++) if (CAM[i].ease === 'move') ev.push({ type: 'whoosh', t: CAM[i - 1].t, d: CAM[i].t - CAM[i - 1].t });
-    for (const T of TEXTS) ev.push({ type: 'punch', t: T.t0, big: !!T.size });
+    for (const T of TEXTS) {
+      ev.push({ type: 'punch', t: T.t0, big: !!T.size });
+      if (T.count) for (let x = 0; x < T.count[2]; x += 0.07) ev.push({ type: 'tick', t: T.t0 + 0.1 + x, soft: true });
+    }
     for (const A of ARROWS) ev.push({ type: 'swoosh', t: A.t0, d: A.d });
     for (const I of ICONS) {
       if (I.type === 'battle') ev.push({ type: 'boom', t: I.t0 });
-      if (I.type === 'fire') ev.push({ type: 'fire', t: I.t0, d: I.out + 0.4 - I.t0, big: I.r > 60 });
+      if (I.type === 'fire') ev.push({ type: 'fire', t: I.t0, d: (I.die ? I.die[1] : I.out + 0.4) - I.t0, big: I.r > 60 });
     }
     for (let i = 1; i < STOPS.length; i++) ev.push({ type: 'tick', t: STOPS[i].t });
+    for (const S of SHIPS) ev.push({ type: 'waves', t: S.t0, d: Math.min(3, S.out - S.t0) });
+    for (const R of ROCKETS) { ev.push({ type: 'whistle', t: R.t }); ev.push({ type: 'burst', t: R.t + 0.85 }); }
+    ev.push({ type: 'rain', t: STORM[0], d: STORM[1] - STORM[0] });
+    ev.push({ type: 'wind', t: 45.4, d: 3.5 });
+    for (const b of BOLTS) ev.push({ type: 'thunder', t: b });
+    for (const S of STAMPS) for (let k = 0; k < S.text.length; k++) if (S.text[k] !== ' ') ev.push({ type: 'type', t: S.t0 + 0.15 + k / TYPE_CPS });
+    for (let k = 0; k < QUOTE.text.length; k += 2) ev.push({ type: 'type', t: QUOTE.t0 + 0.3 + (k / QUOTE.text.length) * 1.2 });
+    ev.push({ type: 'punch', t: VS.t0, big: true });
+    for (let x = 0; x < 1.0; x += 0.06) ev.push({ type: 'tick', t: VS.t0 + 0.4 + x, soft: true });
+    ev.push({ type: 'boom', t: VS.t0 + 1.6, soft: true });
     const fl = TEXTS.find((T) => T.flag);
     if (fl) ev.push({ type: 'chime', t: fl.t0 + 0.9 });
+    ev.push({ type: 'chime', t: 60.2, short: true });
     return ev.sort((a, b) => a.t - b.t);
   }
 

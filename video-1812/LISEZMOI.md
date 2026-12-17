@@ -1,4 +1,8 @@
-# La guerre de 1812 : vidéo TikTok animée
+# La guerre de 1812 : vidéo TikTok animée (70 s)
+
+Contenu : globe qui plonge vers l'Amérique · citation de Jefferson · carte « VS » des populations ·
+Détroit · Queenston Heights · York · Montréal · Washington en feu · la tornade · Baltimore et l'hymne américain ·
+traité de Gand · bonus La Nouvelle-Orléans · final avec feuilles d'érable.
 
 - **guerre-1812-voix.mp4** : la vidéo finale AVEC la voix off française et les effets sonores.
 - **guerre-1812.mp4** : la même vidéo sans aucun son.
@@ -57,6 +61,8 @@ Tout se trouve dans **lib/anim.js** :
 - `CAM` : les mouvements de caméra.
 - `ARROWS` : les flèches (bleu = Américains, rouge = Britanniques et Canadiens).
 - `ICONS` : les batailles (épées croisées) et les incendies.
+- `SHIPS`, `ROCKETS`, `STORM` : les navires, les fusées de Baltimore, l'orage et la tornade.
+- `VS`, `QUOTE`, `STAMPS` : la carte des populations, la citation, les tampons lieu + date.
 
 Après une modification, recharge **index.html** pour vérifier, puis relance `npm run export`.
 
